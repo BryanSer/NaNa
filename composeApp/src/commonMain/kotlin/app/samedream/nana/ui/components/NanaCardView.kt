@@ -362,7 +362,9 @@ fun NanaFaceUpCard(
         targetValue = if (highlight == CardHighlightState.ALREADY_REVEALED) 0.62f else 1f,
         animationSpec = tween(220),
     )
-    val compact = width < 62.dp
+    val compact = width < 54.dp
+    val showSubtitle = width >= 66.dp
+    val showBottomBadge = width >= 54.dp
 
     Surface(
         modifier = modifier
@@ -483,11 +485,11 @@ fun NanaFaceUpCard(
                 Text(
                     text = value.toString(),
                     color = style.primary,
-                    fontSize = if (compact) 22.sp else 30.sp,
+                    fontSize = if (compact) 20.sp else if (!showSubtitle) 24.sp else 30.sp,
                     fontWeight = FontWeight.Black,
-                    lineHeight = if (compact) 24.sp else 32.sp,
+                    lineHeight = if (compact) 22.sp else if (!showSubtitle) 26.sp else 32.sp,
                 )
-                if (!compact) {
+                if (showSubtitle) {
                     Text(
                         text = style.motifName,
                         color = style.primary.copy(alpha = 0.72f),
@@ -498,20 +500,21 @@ fun NanaFaceUpCard(
             }
 
             val connBadge = NanaRules.formatConnectionBadge(value, maxCardValue)
-            if (connBadge.isNotEmpty() && !compact) {
+            if (connBadge.isNotEmpty() && showBottomBadge) {
                 Box(
                     modifier = Modifier
                         .align(Alignment.BottomCenter)
                         .clip(RoundedCornerShape(6.dp))
                         .background(if (isSeven) NanaColors.GoldSeven else style.primary.copy(alpha = 0.12f))
-                        .padding(horizontal = 5.dp, vertical = 1.dp)
+                        .padding(horizontal = if (!showSubtitle) 3.dp else 5.dp, vertical = 1.dp)
                 ) {
                     Text(
                         text = connBadge,
                         color = if (isSeven) Color.White else style.primary,
-                        fontSize = 9.sp,
+                        fontSize = if (!showSubtitle) 8.sp else 9.sp,
                         fontWeight = FontWeight.Bold,
                         textAlign = TextAlign.Center,
+                        maxLines = 1,
                     )
                 }
             }

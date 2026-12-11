@@ -30,7 +30,7 @@ fun RulesDialog(onDismiss: () -> Unit) {
             shadowElevation = 12.dp,
         ) {
             Column(
-                modifier = Modifier.padding(20.dp),
+                modifier = Modifier.padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 Row(
@@ -40,9 +40,10 @@ fun RulesDialog(onDismiss: () -> Unit) {
                 ) {
                     Text(
                         text = "Nana（七巧记忆）玩法指南",
-                        fontSize = 18.sp,
+                        fontSize = 16.5.sp,
                         fontWeight = FontWeight.ExtraBold,
                         color = NanaColors.InkDark,
+                        modifier = Modifier.weight(1f),
                     )
                     TextButton(onClick = onDismiss) {
                         Text("关闭", color = NanaColors.Terracotta, fontWeight = FontWeight.Bold)
@@ -86,24 +87,29 @@ fun RulesDialog(onDismiss: () -> Unit) {
                             horizontalArrangement = Arrangement.spacedBy(6.dp),
                         ) {
                             NanaTrioBadge(7, highlighted = true)
-                            Text("集齐三张 7 → 立刻绝杀获胜！", fontSize = 13.sp, color = NanaColors.InkDark)
+                            Text("集齐三张 7 → 立刻绝杀获胜！", fontSize = 12.5.sp, color = NanaColors.InkDark, modifier = Modifier.weight(1f))
                         }
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(6.dp),
-                        ) {
-                            NanaTrioBadge(2, highlighted = true)
-                            Text("+", fontWeight = FontWeight.Bold, color = NanaColors.GoldSeven)
-                            NanaTrioBadge(5, highlighted = true)
-                            Text("= 7（或 11 - 4 = 7）→ 两组合/差为 7 即胜！", fontSize = 12.sp, color = NanaColors.InkDark)
+                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            ) {
+                                NanaTrioBadge(2, highlighted = true)
+                                Text("+", fontWeight = FontWeight.Bold, color = NanaColors.GoldSeven)
+                                NanaTrioBadge(5, highlighted = true)
+                                Text("= 7（或 11 - 4 = 7）", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = NanaColors.GoldSeven)
+                            }
+                            Text("两组和/差为 7 的三连即胜！", fontSize = 12.sp, color = NanaColors.InkDark)
                         }
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(6.dp),
-                        ) {
-                            NanaTrioBadge(1)
-                            NanaTrioBadge(4)
-                            NanaTrioBadge(9)
+                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            ) {
+                                NanaTrioBadge(1)
+                                NanaTrioBadge(4)
+                                NanaTrioBadge(9)
+                            }
                             Text("任意 3 组三连即胜（火辣模式除外）", fontSize = 12.sp, color = NanaColors.InkDark)
                         }
                     }

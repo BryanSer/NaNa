@@ -128,182 +128,293 @@ private fun HomeLobbyScreen(
     var soloPlayers by remember { mutableStateOf(3) }
     var takeoverOffline by remember { mutableStateOf(false) }
 
-    Column(
+    BoxWithConstraints(
         modifier = Modifier
             .fillMaxSize()
-            .background(NanaColors.WashiBg)
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = 20.dp, vertical = 24.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
+            .background(NanaColors.WashiBg),
     ) {
+        val isMobile = maxWidth < 600.dp
+        val isWide = maxWidth >= 680.dp
         Column(
-            modifier = Modifier.widthIn(max = 880.dp).fillMaxWidth(),
+            modifier = Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = if (isMobile) 12.dp else 20.dp, vertical = if (isMobile) 14.dp else 24.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(18.dp),
         ) {
-            // Hero fan of 2 - 7 - 5 cards
-            Box(
-                modifier = Modifier.height(126.dp).fillMaxWidth(),
-                contentAlignment = Alignment.Center,
+            Column(
+                modifier = Modifier.widthIn(max = 880.dp).fillMaxWidth(),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(if (isMobile) 12.dp else 18.dp),
             ) {
-                NanaFaceUpCard(
-                    value = 2,
-                    width = 74.dp,
-                    height = 104.dp,
-                    modifier = Modifier.offset(x = (-62).dp, y = 8.dp).rotate(-11f),
-                )
-                NanaFaceUpCard(
-                    value = 5,
-                    width = 74.dp,
-                    height = 104.dp,
-                    modifier = Modifier.offset(x = 62.dp, y = 8.dp).rotate(11f),
-                )
-                NanaFaceUpCard(
-                    value = 7,
-                    width = 82.dp,
-                    height = 114.dp,
-                    highlight = CardHighlightState.TRIO_SUCCESS,
-                    modifier = Modifier.offset(y = (-4).dp),
-                )
-            }
+                // Hero fan of 2 - 7 - 5 cards
+                Box(
+                    modifier = Modifier.height(if (isMobile) 100.dp else 126.dp).fillMaxWidth(),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    val sideW = if (isMobile) 60.dp else 74.dp
+                    val sideH = if (isMobile) 84.dp else 104.dp
+                    val midW = if (isMobile) 66.dp else 82.dp
+                    val midH = if (isMobile) 92.dp else 114.dp
+                    val offsetX = if (isMobile) 50.dp else 62.dp
+                    NanaFaceUpCard(
+                        value = 2,
+                        width = sideW,
+                        height = sideH,
+                        modifier = Modifier.offset(x = -offsetX, y = 6.dp).rotate(-11f),
+                    )
+                    NanaFaceUpCard(
+                        value = 5,
+                        width = sideW,
+                        height = sideH,
+                        modifier = Modifier.offset(x = offsetX, y = 6.dp).rotate(11f),
+                    )
+                    NanaFaceUpCard(
+                        value = 7,
+                        width = midW,
+                        height = midH,
+                        highlight = CardHighlightState.TRIO_SUCCESS,
+                        modifier = Modifier.offset(y = (-4).dp),
+                    )
+                }
 
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(
-                    text = "Nana · 七巧记忆",
-                    fontSize = 30.sp,
-                    fontWeight = FontWeight.Black,
-                    color = NanaColors.InkDark,
-                    letterSpacing = 1.sp,
-                )
-                Text(
-                    text = "经典推理记忆桌游 Web 联机版 · 支持 2–6 人在线对战与 AI 演练",
-                    fontSize = 13.5.sp,
-                    color = NanaColors.InkMuted,
-                    textAlign = TextAlign.Center,
-                )
-            }
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text(
+                        text = "Nana · 七巧记忆",
+                        fontSize = if (isMobile) 24.sp else 30.sp,
+                        fontWeight = FontWeight.Black,
+                        color = NanaColors.InkDark,
+                        letterSpacing = 1.sp,
+                    )
+                    Text(
+                        text = "经典推理记忆桌游 Web 联机版 · 支持 2–6 人在线对战与 AI 演练",
+                        fontSize = if (isMobile) 12.sp else 13.5.sp,
+                        color = NanaColors.InkMuted,
+                        textAlign = TextAlign.Center,
+                    )
+                }
 
-            // Reconnect banner if previous session exists
-            if (savedSessionRoomCode != null) {
+                // Reconnect banner if previous session exists
+                if (savedSessionRoomCode != null) {
+                    Surface(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(14.dp),
+                        color = NanaColors.GoldSevenBg,
+                        border = BorderStroke(1.8.dp, NanaColors.GoldSeven),
+                    ) {
+                        if (isMobile) {
+                            Column(
+                                modifier = Modifier.fillMaxWidth().padding(12.dp),
+                                verticalArrangement = Arrangement.spacedBy(8.dp),
+                            ) {
+                                Text(
+                                    text = "检测到上次联机房间 $savedSessionRoomCode，可一键断点重连",
+                                    fontSize = 12.5.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = NanaColors.InkDark,
+                                )
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                ) {
+                                    Button(
+                                        onClick = onReconnectSaved,
+                                        enabled = !isConnecting,
+                                        modifier = Modifier.weight(1f),
+                                        colors = NanaButtonStyles.primary(NanaColors.GoldSeven),
+                                        shape = RoundedCornerShape(9.dp),
+                                    ) {
+                                        Text("重连房间", fontWeight = FontWeight.Bold, fontSize = 12.5.sp)
+                                    }
+                                    OutlinedButton(
+                                        onClick = onDismissSaved,
+                                        colors = NanaButtonStyles.secondary(),
+                                        border = NanaButtonStyles.secondaryBorder(),
+                                        shape = RoundedCornerShape(9.dp),
+                                    ) {
+                                        Text("忽略", color = NanaColors.InkMuted, fontSize = 12.sp)
+                                    }
+                                }
+                            }
+                        } else {
+                            Row(
+                                modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Text(
+                                    text = "检测到上次联机房间 $savedSessionRoomCode，可一键断点重连",
+                                    fontSize = 13.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = NanaColors.InkDark,
+                                    modifier = Modifier.weight(1f),
+                                )
+                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    Button(
+                                        onClick = onReconnectSaved,
+                                        enabled = !isConnecting,
+                                        colors = NanaButtonStyles.primary(NanaColors.GoldSeven),
+                                        shape = RoundedCornerShape(9.dp),
+                                    ) {
+                                        Text("重连房间", fontWeight = FontWeight.Bold, fontSize = 12.5.sp)
+                                    }
+                                    TextButton(onClick = onDismissSaved) {
+                                        Text("忽略", color = NanaColors.InkMuted, fontSize = 12.sp)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                if (errorBanner != null) {
+                    BannerStrip(errorBanner, isError = true)
+                }
+
+                // Nickname bar + Rules & Agent buttons (stacked on mobile so text field stays full-width!)
                 Surface(
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(14.dp),
-                    color = NanaColors.GoldSevenBg,
-                    border = BorderStroke(1.8.dp, NanaColors.GoldSeven),
+                    color = NanaColors.PaperSurface,
+                    border = BorderStroke(1.5.dp, NanaColors.BorderWarm),
                 ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Text(
-                            text = "检测到上次联机房间 $savedSessionRoomCode，可一键断点重连",
-                            fontSize = 13.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = NanaColors.InkDark,
-                            modifier = Modifier.weight(1f),
-                        )
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Button(
-                                onClick = onReconnectSaved,
-                                enabled = !isConnecting,
-                                colors = NanaButtonStyles.primary(NanaColors.GoldSeven),
-                                shape = RoundedCornerShape(9.dp),
-                            ) {
-                                Text("重连房间", fontWeight = FontWeight.Bold, fontSize = 12.5.sp)
-                            }
-                            TextButton(onClick = onDismissSaved) {
-                                Text("忽略", color = NanaColors.InkMuted, fontSize = 12.sp)
-                            }
-                        }
-                    }
-                }
-            }
-
-            if (errorBanner != null) {
-                BannerStrip(errorBanner, isError = true)
-            }
-
-            // Nickname bar + Rules button
-            Surface(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(14.dp),
-                color = NanaColors.PaperSurface,
-                border = BorderStroke(1.5.dp, NanaColors.BorderWarm),
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth().padding(14.dp),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    OutlinedTextField(
-                        value = nickname,
-                        onValueChange = { if (it.length <= 14) nickname = it },
-                        label = { Text("你的昵称（免注册即玩）", fontSize = 12.sp) },
-                        placeholder = { Text("输入昵称，如：阿七") },
-                        singleLine = true,
-                        modifier = Modifier.weight(1f),
-                        shape = RoundedCornerShape(10.dp),
-                    )
-                    OutlinedButton(
-                        onClick = onShowRules,
-                        modifier = Modifier.height(52.dp),
-                        colors = NanaButtonStyles.secondary(),
-                        border = NanaButtonStyles.secondaryBorder(),
-                        shape = RoundedCornerShape(10.dp),
-                    ) {
-                        Text("📖 玩法说明", fontWeight = FontWeight.Bold, fontSize = 13.sp)
-                    }
-                    OutlinedButton(
-                        onClick = { openExternalUrl(buildAgentGuideUrl()) },
-                        modifier = Modifier.height(52.dp),
-                        colors = NanaButtonStyles.secondary(),
-                        border = NanaButtonStyles.secondaryBorder(),
-                        shape = RoundedCornerShape(10.dp),
-                    ) {
-                        Text("🤖 Agent 接口", fontWeight = FontWeight.Bold, fontSize = 13.sp, color = NanaColors.SageGreen)
-                    }
-                }
-            }
-
-            // Highlighted Join Card when opened via invite link
-            if (!initialJoinRoomCode.isNullOrBlank()) {
-                Surface(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(16.dp),
-                    color = NanaColors.SageBg,
-                    border = BorderStroke(2.dp, NanaColors.SageGreen),
-                ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth().padding(16.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = "收到好友房间邀请：${initialJoinRoomCode.uppercase()}",
-                                fontSize = 16.sp,
-                                fontWeight = FontWeight.ExtraBold,
-                                color = NanaColors.SageGreen,
-                            )
-                            Text("输入昵称后点击右侧按钮直接落座！", fontSize = 12.5.sp, color = NanaColors.InkMuted)
-                        }
-                        Button(
-                            onClick = { onJoinOnline(joinCode, nickname, takeoverOffline) },
-                            enabled = !isConnecting,
-                            colors = NanaButtonStyles.primary(NanaColors.SageGreen),
-                            shape = RoundedCornerShape(10.dp),
+                    if (isMobile) {
+                        Column(
+                            modifier = Modifier.fillMaxWidth().padding(12.dp),
+                            verticalArrangement = Arrangement.spacedBy(10.dp),
                         ) {
-                            Text(if (isConnecting) "加入中..." else "立即加入房间", fontWeight = FontWeight.ExtraBold)
+                            OutlinedTextField(
+                                value = nickname,
+                                onValueChange = { if (it.length <= 14) nickname = it },
+                                label = { Text("你的昵称（免注册即玩）", fontSize = 12.sp) },
+                                placeholder = { Text("输入昵称，如：阿七") },
+                                singleLine = true,
+                                modifier = Modifier.fillMaxWidth(),
+                                shape = RoundedCornerShape(10.dp),
+                            )
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            ) {
+                                OutlinedButton(
+                                    onClick = onShowRules,
+                                    modifier = Modifier.weight(1f).height(42.dp),
+                                    contentPadding = PaddingValues(horizontal = 8.dp),
+                                    colors = NanaButtonStyles.secondary(),
+                                    border = NanaButtonStyles.secondaryBorder(),
+                                    shape = RoundedCornerShape(10.dp),
+                                ) {
+                                    Text("📖 玩法说明", fontWeight = FontWeight.Bold, fontSize = 12.5.sp)
+                                }
+                                OutlinedButton(
+                                    onClick = { openExternalUrl(buildAgentGuideUrl()) },
+                                    modifier = Modifier.weight(1f).height(42.dp),
+                                    contentPadding = PaddingValues(horizontal = 8.dp),
+                                    colors = NanaButtonStyles.secondary(),
+                                    border = NanaButtonStyles.secondaryBorder(),
+                                    shape = RoundedCornerShape(10.dp),
+                                ) {
+                                    Text("🤖 Agent 接口", fontWeight = FontWeight.Bold, fontSize = 12.5.sp, color = NanaColors.SageGreen)
+                                }
+                            }
+                        }
+                    } else {
+                        Row(
+                            modifier = Modifier.fillMaxWidth().padding(14.dp),
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            OutlinedTextField(
+                                value = nickname,
+                                onValueChange = { if (it.length <= 14) nickname = it },
+                                label = { Text("你的昵称（免注册即玩）", fontSize = 12.sp) },
+                                placeholder = { Text("输入昵称，如：阿七") },
+                                singleLine = true,
+                                modifier = Modifier.weight(1f),
+                                shape = RoundedCornerShape(10.dp),
+                            )
+                            OutlinedButton(
+                                onClick = onShowRules,
+                                modifier = Modifier.height(52.dp),
+                                colors = NanaButtonStyles.secondary(),
+                                border = NanaButtonStyles.secondaryBorder(),
+                                shape = RoundedCornerShape(10.dp),
+                            ) {
+                                Text("📖 玩法说明", fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                            }
+                            OutlinedButton(
+                                onClick = { openExternalUrl(buildAgentGuideUrl()) },
+                                modifier = Modifier.height(52.dp),
+                                colors = NanaButtonStyles.secondary(),
+                                border = NanaButtonStyles.secondaryBorder(),
+                                shape = RoundedCornerShape(10.dp),
+                            ) {
+                                Text("🤖 Agent 接口", fontWeight = FontWeight.Bold, fontSize = 13.sp, color = NanaColors.SageGreen)
+                            }
                         }
                     }
                 }
-            }
 
-            // Two main panels: Online Multiplayer + Solo AI Practice
-            BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
-                val wide = maxWidth >= 680.dp
-                if (wide) {
+                // Highlighted Join Card when opened via invite link
+                if (!initialJoinRoomCode.isNullOrBlank()) {
+                    Surface(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(16.dp),
+                        color = NanaColors.SageBg,
+                        border = BorderStroke(2.dp, NanaColors.SageGreen),
+                    ) {
+                        if (isMobile) {
+                            Column(
+                                modifier = Modifier.fillMaxWidth().padding(14.dp),
+                                verticalArrangement = Arrangement.spacedBy(10.dp),
+                            ) {
+                                Text(
+                                    text = "收到好友房间邀请：${initialJoinRoomCode.uppercase()}",
+                                    fontSize = 15.sp,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    color = NanaColors.SageGreen,
+                                )
+                                Text("输入上方昵称后，点击按钮直接落座！", fontSize = 12.sp, color = NanaColors.InkMuted)
+                                Button(
+                                    onClick = { onJoinOnline(joinCode, nickname, takeoverOffline) },
+                                    enabled = !isConnecting,
+                                    modifier = Modifier.fillMaxWidth().height(44.dp),
+                                    colors = NanaButtonStyles.primary(NanaColors.SageGreen),
+                                    shape = RoundedCornerShape(10.dp),
+                                ) {
+                                    Text(if (isConnecting) "加入中..." else "立即加入房间", fontWeight = FontWeight.ExtraBold)
+                                }
+                            }
+                        } else {
+                            Row(
+                                modifier = Modifier.fillMaxWidth().padding(16.dp),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = "收到好友房间邀请：${initialJoinRoomCode.uppercase()}",
+                                        fontSize = 16.sp,
+                                        fontWeight = FontWeight.ExtraBold,
+                                        color = NanaColors.SageGreen,
+                                    )
+                                    Text("输入昵称后点击右侧按钮直接落座！", fontSize = 12.5.sp, color = NanaColors.InkMuted)
+                                }
+                                Button(
+                                    onClick = { onJoinOnline(joinCode, nickname, takeoverOffline) },
+                                    enabled = !isConnecting,
+                                    colors = NanaButtonStyles.primary(NanaColors.SageGreen),
+                                    shape = RoundedCornerShape(10.dp),
+                                ) {
+                                    Text(if (isConnecting) "加入中..." else "立即加入房间", fontWeight = FontWeight.ExtraBold)
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // Two main panels: Online Multiplayer + Solo AI Practice
+                if (isWide) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(16.dp),
@@ -332,7 +443,7 @@ private fun HomeLobbyScreen(
                 } else {
                     Column(
                         modifier = Modifier.fillMaxWidth(),
-                        verticalArrangement = Arrangement.spacedBy(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
                         OnlineMultiplayerCard(
                             modifier = Modifier.fillMaxWidth(),
@@ -356,9 +467,9 @@ private fun HomeLobbyScreen(
                         )
                     }
                 }
-            }
 
-            OpenSourceFooter(modifier = Modifier.padding(top = 6.dp))
+                OpenSourceFooter(modifier = Modifier.padding(top = 6.dp, bottom = 12.dp))
+            }
         }
     }
 }

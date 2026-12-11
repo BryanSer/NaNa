@@ -1,5 +1,6 @@
 package app.samedream.nana.ui.screens
 
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
@@ -59,31 +60,42 @@ fun GamePlayScreen(
     val isMyTurn = view.phase == GamePhase.PLAYING && view.activePlayerId == myPlayerId
     val revealedIds = remember(view.currentReveals) { view.currentReveals.map { it.card.id }.toSet() }
 
-    Box(modifier = Modifier.fillMaxSize().background(NanaColors.WashiBg)) {
+    BoxWithConstraints(modifier = Modifier.fillMaxSize().background(NanaColors.WashiBg)) {
+        val isMobile = maxWidth < 600.dp
+
         Column(modifier = Modifier.fillMaxSize()) {
-            // 1. Compact Top Status Header
+            // 1. Compact Responsive Top Status Header
             Surface(
                 color = NanaColors.PaperSurface,
                 shadowElevation = 2.dp,
                 border = BorderStroke(1.dp, NanaColors.BorderWarm),
             ) {
                 Row(
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 8.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = if (isMobile) 10.dp else 14.dp, vertical = if (isMobile) 6.dp else 8.dp),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Row(
+                        modifier = Modifier.weight(1f),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        horizontalArrangement = Arrangement.spacedBy(if (isMobile) 5.dp else 8.dp),
                     ) {
                         Text(
                             text = "Nana",
-                            fontSize = 18.sp,
+                            fontSize = if (isMobile) 16.sp else 18.sp,
                             fontWeight = FontWeight.Black,
                             color = NanaColors.GoldSeven,
                         )
-                        TagChip(view.mode.shortTitleZh, NanaColors.GoldSevenBg, NanaColors.GoldSeven)
-                        TagChip("第 ${view.turnNumber} 回合", NanaColors.TableMat, NanaColors.InkDark)
+                        if (!isMobile) {
+                            TagChip(view.mode.shortTitleZh, NanaColors.GoldSevenBg, NanaColors.GoldSeven)
+                        }
+                        TagChip(
+                            text = if (isMobile) "R${view.turnNumber}" else "第 ${view.turnNumber} 回合",
+                            bg = NanaColors.TableMat,
+                            fg = NanaColors.InkDark,
+                        )
                         if (!isSoloMode) {
                             OutlinedButton(
                                 onClick = {
@@ -91,25 +103,30 @@ fun GamePlayScreen(
                                     copyTextToClipboard(url)
                                     onCopiedInvite("已复制房间 ${view.roomCode} 邀请链接")
                                 },
-                                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp),
-                                modifier = Modifier.height(28.dp),
+                                contentPadding = PaddingValues(horizontal = if (isMobile) 6.dp else 8.dp, vertical = 0.dp),
+                                modifier = Modifier.height(if (isMobile) 26.dp else 28.dp),
                                 colors = NanaButtonStyles.secondary(),
                                 border = NanaButtonStyles.secondaryBorder(),
                                 shape = RoundedCornerShape(8.dp),
                             ) {
-                                Text("房间 ${view.roomCode} · 复制", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                                Text(
+                                    text = if (isMobile) "${view.roomCode}·复制" else "房间 ${view.roomCode} · 复制",
+                                    fontSize = 10.5.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    maxLines = 1,
+                                )
                             }
                         }
                     }
 
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        horizontalArrangement = Arrangement.spacedBy(if (isMobile) 4.dp else 6.dp),
                     ) {
                         OutlinedButton(
                             onClick = onShowRules,
-                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp),
-                            modifier = Modifier.height(28.dp),
+                            contentPadding = PaddingValues(horizontal = if (isMobile) 7.dp else 8.dp, vertical = 0.dp),
+                            modifier = Modifier.height(if (isMobile) 26.dp else 28.dp),
                             colors = NanaButtonStyles.secondary(),
                             border = NanaButtonStyles.secondaryBorder(),
                             shape = RoundedCornerShape(8.dp),
@@ -118,8 +135,8 @@ fun GamePlayScreen(
                         }
                         TextButton(
                             onClick = onLeave,
-                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp),
-                            modifier = Modifier.height(28.dp),
+                            contentPadding = PaddingValues(horizontal = if (isMobile) 6.dp else 8.dp, vertical = 0.dp),
+                            modifier = Modifier.height(if (isMobile) 26.dp else 28.dp),
                         ) {
                             Text("退出", fontSize = 11.sp, color = NanaColors.AlertRed, fontWeight = FontWeight.Bold)
                         }
@@ -133,13 +150,13 @@ fun GamePlayScreen(
                     .weight(1f)
                     .fillMaxWidth()
                     .verticalScroll(rememberScrollState())
-                    .padding(horizontal = 14.dp, vertical = 10.dp),
+                    .padding(horizontal = if (isMobile) 8.dp else 14.dp, vertical = if (isMobile) 8.dp else 10.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(10.dp),
+                verticalArrangement = Arrangement.spacedBy(if (isMobile) 8.dp else 10.dp),
             ) {
                 Column(
                     modifier = Modifier.widthIn(max = 1040.dp).fillMaxWidth(),
-                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                    verticalArrangement = Arrangement.spacedBy(if (isMobile) 8.dp else 10.dp),
                 ) {
                     if (errorBanner != null) BannerStrip(errorBanner, isError = true)
                     else if (infoBanner != null) BannerStrip(infoBanner, isError = false)
@@ -149,6 +166,7 @@ fun GamePlayScreen(
                         view = view,
                         myPlayerId = myPlayerId,
                         isMyTurn = isMyTurn,
+                        isMobile = isMobile,
                         activePlayerName = activePlayer?.nickname ?: "",
                         onConfirmResolution = onConfirmResolution,
                     )
@@ -156,13 +174,14 @@ fun GamePlayScreen(
                     // 3. Opponents Seat Strip
                     Row(
                         modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        horizontalArrangement = Arrangement.spacedBy(if (isMobile) 8.dp else 10.dp),
                     ) {
                         opponents.forEach { opp ->
                             OpponentSeatCard(
                                 player = opp,
                                 isActiveTurn = opp.playerId == view.activePlayerId && view.phase != GamePhase.FINISHED,
                                 canInteract = isMyTurn && opp.remainingHandCount > 0,
+                                isMobile = isMobile,
                                 maxCardValue = view.maxCardValue,
                                 phase = view.phase,
                                 onRevealMin = { onReveal(RevealAction.RevealHandMin(opp.playerId)) },
@@ -174,69 +193,83 @@ fun GamePlayScreen(
                     // 4. Center Table Mat (Center Cards + Current Reveal Tray)
                     Surface(
                         modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(18.dp),
+                        shape = RoundedCornerShape(if (isMobile) 14.dp else 18.dp),
                         color = NanaColors.TableMat,
                         border = BorderStroke(2.dp, NanaColors.TableMatBorder),
                     ) {
                         Column(
-                            modifier = Modifier.fillMaxWidth().padding(14.dp),
-                            verticalArrangement = Arrangement.spacedBy(12.dp),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = if (isMobile) 8.dp else 14.dp, vertical = if (isMobile) 10.dp else 14.dp),
+                            verticalArrangement = Arrangement.spacedBy(if (isMobile) 8.dp else 12.dp),
                             horizontalAlignment = Alignment.CenterHorizontally,
                         ) {
-                            // Current turn 3-slot revealed cards tray (always visible during active/resolving phases!)
+                            // Current turn 3-slot revealed cards tray
                             if (view.phase != GamePhase.FINISHED) {
                                 CurrentRevealsStrip(
                                     reveals = view.currentReveals,
                                     phase = view.phase,
                                     maxCardValue = view.maxCardValue,
+                                    isMobile = isMobile,
                                 )
                             }
 
                             Text(
-                                text = if (isMyTurn) "桌面中央暗牌（点击任意一张翻开，每回合需翻满 3 次）" else "桌面中央暗牌",
-                                fontSize = 12.sp,
+                                text = if (isMyTurn) "桌面中央暗牌（点击翻开，每回合翻满 3 次）" else "桌面中央暗牌",
+                                fontSize = if (isMobile) 11.sp else 12.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = NanaColors.InkMuted,
+                                textAlign = TextAlign.Center,
                             )
 
-                            // Responsive Grid of Center Cards with full 3D Flip Animation!
+                            // Dynamically-sized Responsive Grid of Center Cards with full 3D Flip Animation!
                             val hasCurrentMismatch = view.currentReveals.map { it.card.value }.distinct().size > 1
                             val slots = view.centerSlots
                             val cols = if (slots.size <= 6) 3 else if (slots.size <= 8) 4 else 5
                             val rows = slots.chunked(cols)
-                            Column(
-                                verticalArrangement = Arrangement.spacedBy(8.dp),
-                                horizontalAlignment = Alignment.CenterHorizontally,
+
+                            BoxWithConstraints(
+                                modifier = Modifier.fillMaxWidth(),
+                                contentAlignment = Alignment.Center,
                             ) {
-                                rows.forEach { rowSlots ->
-                                    Row(
-                                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                        verticalAlignment = Alignment.CenterVertically,
-                                    ) {
-                                        rowSlots.forEach { slot ->
-                                            val label = "#${slot.slotIndex + 1}"
-                                            val revealed = slot.revealedCard
-                                            if (slot.isEmpty) {
-                                                NanaEmptySlot(slotLabel = label, width = 72.dp, height = 100.dp)
-                                            } else {
-                                                val hl = when {
-                                                    view.phase == GamePhase.RESOLVING_MISMATCH -> CardHighlightState.MISMATCH
-                                                    view.phase == GamePhase.RESOLVING_TRIO -> CardHighlightState.TRIO_SUCCESS
-                                                    view.phase == GamePhase.FINISHED -> CardHighlightState.NORMAL
-                                                    hasCurrentMismatch -> CardHighlightState.MISMATCH
-                                                    else -> CardHighlightState.ACTIVE_MATCH
-                                                }
-                                                key(slot.slotIndex) {
-                                                    NanaFlippableCenterCard(
-                                                        slotLabel = label,
-                                                        revealedValue = revealed?.value,
-                                                        maxCardValue = view.maxCardValue,
-                                                        width = 72.dp,
-                                                        height = 100.dp,
-                                                        highlight = hl,
-                                                        playable = isMyTurn && revealed == null,
-                                                        onClick = { onReveal(RevealAction.RevealCenter(slot.slotIndex)) },
-                                                    )
+                                val gap = if (isMobile) 5.dp else 8.dp
+                                val computedW = ((maxWidth - gap * (cols - 1)) / cols).coerceIn(50.dp, 74.dp)
+                                val computedH = (computedW * 1.38f).coerceIn(70.dp, 102.dp)
+
+                                Column(
+                                    verticalArrangement = Arrangement.spacedBy(gap),
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                ) {
+                                    rows.forEach { rowSlots ->
+                                        Row(
+                                            horizontalArrangement = Arrangement.spacedBy(gap),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                        ) {
+                                            rowSlots.forEach { slot ->
+                                                val label = "#${slot.slotIndex + 1}"
+                                                val revealed = slot.revealedCard
+                                                if (slot.isEmpty) {
+                                                    NanaEmptySlot(slotLabel = label, width = computedW, height = computedH)
+                                                } else {
+                                                    val hl = when {
+                                                        view.phase == GamePhase.RESOLVING_MISMATCH -> CardHighlightState.MISMATCH
+                                                        view.phase == GamePhase.RESOLVING_TRIO -> CardHighlightState.TRIO_SUCCESS
+                                                        view.phase == GamePhase.FINISHED -> CardHighlightState.NORMAL
+                                                        hasCurrentMismatch -> CardHighlightState.MISMATCH
+                                                        else -> CardHighlightState.ACTIVE_MATCH
+                                                    }
+                                                    key(slot.slotIndex) {
+                                                        NanaFlippableCenterCard(
+                                                            slotLabel = label,
+                                                            revealedValue = revealed?.value,
+                                                            maxCardValue = view.maxCardValue,
+                                                            width = computedW,
+                                                            height = computedH,
+                                                            highlight = hl,
+                                                            playable = isMyTurn && revealed == null,
+                                                            onClick = { onReveal(RevealAction.RevealCenter(slot.slotIndex)) },
+                                                        )
+                                                    }
                                                 }
                                             }
                                         }
@@ -254,6 +287,7 @@ fun GamePlayScreen(
                     me = me,
                     view = view,
                     isMyTurn = isMyTurn,
+                    isMobile = isMobile,
                     revealedIds = revealedIds,
                     onRevealMin = { onReveal(RevealAction.RevealHandMin(me.playerId)) },
                     onRevealMax = { onReveal(RevealAction.RevealHandMax(me.playerId)) },
@@ -267,7 +301,7 @@ fun GamePlayScreen(
             Column(
                 modifier = Modifier
                     .align(Alignment.TopEnd)
-                    .padding(top = 56.dp, end = 16.dp),
+                    .padding(top = if (isMobile) 46.dp else 56.dp, end = 12.dp),
                 verticalArrangement = Arrangement.spacedBy(6.dp),
                 horizontalAlignment = Alignment.End,
             ) {
@@ -280,8 +314,8 @@ fun GamePlayScreen(
                     ) {
                         Text(
                             text = "${ev.emote.glyph} ${ev.nickname}: ${ev.emote.labelZh}",
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
-                            fontSize = 12.sp,
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                            fontSize = if (isMobile) 11.sp else 12.sp,
                             fontWeight = FontWeight.Bold,
                             color = NanaColors.InkDark,
                         )
@@ -296,6 +330,7 @@ fun GamePlayScreen(
                 view = view,
                 isHost = view.hostPlayerId == myPlayerId || isSoloMode,
                 isSoloMode = isSoloMode,
+                isMobile = isMobile,
                 onPlayAgain = onPlayAgain,
                 onReturnToLobby = onReturnToLobby,
                 onLeave = onLeave,
@@ -309,6 +344,7 @@ private fun TurnCalloutBanner(
     view: ProjectedNanaView,
     myPlayerId: String,
     isMyTurn: Boolean,
+    isMobile: Boolean,
     activePlayerName: String,
     onConfirmResolution: () -> Unit,
 ) {
@@ -334,11 +370,11 @@ private fun TurnCalloutBanner(
     val message = when (view.phase) {
         GamePhase.RESOLVING_MISMATCH -> {
             val nums = view.currentReveals.joinToString(" · ") { "${it.card.value}" }
-            "$activePlayerName 本回合翻出【$nums】（未凑成三连，请全体玩家看清牌位后确认）"
+            "$activePlayerName 翻出【$nums】（未凑成三连，请全体确认）"
         }
         GamePhase.RESOLVING_TRIO -> {
             val v = view.currentReveals.firstOrNull()?.card?.value ?: 0
-            "太棒了！$activePlayerName 集齐三张【$v】！（全体确认后收牌进入下回合）"
+            "太棒了！$activePlayerName 集齐三张【$v】！（全体确认后继续）"
         }
         GamePhase.FINISHED -> {
             "对局结束！${view.winnerNickname ?: ""} 获胜 — ${view.winReason?.labelZh.orEmpty()}"
@@ -348,12 +384,12 @@ private fun TurnCalloutBanner(
             val target = view.expectedMatchValue
             if (isMyTurn) {
                 when {
-                    target == null -> "第 1/3 翻 · 轮到你了！翻开桌面暗牌，或点选任意玩家的「最小 / 最大」牌"
+                    target == null -> "第 1/3 翻 · 轮到你了！翻桌面暗牌或任意玩家最小/最大牌"
                     hasMismatchInTurn -> {
                         val nums = view.currentReveals.joinToString(" / ") { "${it.card.value}" }
-                        "第 $stepNum/3 翻 · 已翻出 $nums（数字不同），请完成第 3 次翻牌探牌记位！"
+                        "第 $stepNum/3 翻 · 已翻 $nums（数字不同），完成第 3 翻探牌记位！"
                     }
-                    else -> "第 $stepNum/3 翻 · 继续寻找【$target】！（还差 ${3 - view.currentReveals.size} 张凑成三连）"
+                    else -> "第 $stepNum/3 翻 · 继续找【$target】！（差 ${3 - view.currentReveals.size} 张成三连）"
                 }
             } else {
                 when {
@@ -378,42 +414,39 @@ private fun TurnCalloutBanner(
         border = BorderStroke(1.8.dp, border),
     ) {
         Column(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = if (isMobile) 10.dp else 14.dp, vertical = if (isMobile) 8.dp else 10.dp),
+            verticalArrangement = Arrangement.spacedBy(7.dp),
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
+            if (isMobile) {
                 Text(
                     text = message,
-                    modifier = Modifier.weight(1f),
                     color = fg,
-                    fontSize = 13.5.sp,
+                    fontSize = 12.5.sp,
                     fontWeight = FontWeight.ExtraBold,
+                    lineHeight = 17.sp,
                 )
                 if (isResolving) {
-                    Spacer(Modifier.width(10.dp))
                     if (!iConfirmed) {
                         Button(
                             onClick = onConfirmResolution,
-                            modifier = Modifier.tactileSelectAnimation(enabled = true),
+                            modifier = Modifier.fillMaxWidth().height(38.dp).tactileSelectAnimation(enabled = true),
                             colors = NanaButtonStyles.primary(
                                 if (view.phase == GamePhase.RESOLVING_MISMATCH) NanaColors.AlertRed else NanaColors.GoldSeven
                             ),
-                            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 7.dp),
                             shape = RoundedCornerShape(9.dp),
                         ) {
                             val actionText = if (view.phase == GamePhase.RESOLVING_MISMATCH) {
-                                "✓ 我已看清，继续"
+                                "✓ 我已看清，进入下一回合"
                             } else {
-                                "✓ 确认三连，继续"
+                                "✓ 确认三连，继续下一回合"
                             }
                             Text(actionText, fontSize = 12.5.sp, fontWeight = FontWeight.ExtraBold)
                         }
                     } else {
                         Surface(
+                            modifier = Modifier.fillMaxWidth(),
                             shape = RoundedCornerShape(9.dp),
                             color = NanaColors.SageBg,
                             border = BorderStroke(1.2.dp, NanaColors.SageGreen),
@@ -424,7 +457,57 @@ private fun TurnCalloutBanner(
                                 color = NanaColors.SageGreen,
                                 fontSize = 12.sp,
                                 fontWeight = FontWeight.Bold,
+                                textAlign = TextAlign.Center,
                             )
+                        }
+                    }
+                }
+            } else {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = message,
+                        modifier = Modifier.weight(1f),
+                        color = fg,
+                        fontSize = 13.5.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                    )
+                    if (isResolving) {
+                        Spacer(Modifier.width(10.dp))
+                        if (!iConfirmed) {
+                            Button(
+                                onClick = onConfirmResolution,
+                                modifier = Modifier.tactileSelectAnimation(enabled = true),
+                                colors = NanaButtonStyles.primary(
+                                    if (view.phase == GamePhase.RESOLVING_MISMATCH) NanaColors.AlertRed else NanaColors.GoldSeven
+                                ),
+                                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 7.dp),
+                                shape = RoundedCornerShape(9.dp),
+                            ) {
+                                val actionText = if (view.phase == GamePhase.RESOLVING_MISMATCH) {
+                                    "✓ 我已看清，继续"
+                                } else {
+                                    "✓ 确认三连，继续"
+                                }
+                                Text(actionText, fontSize = 12.5.sp, fontWeight = FontWeight.ExtraBold)
+                            }
+                        } else {
+                            Surface(
+                                shape = RoundedCornerShape(9.dp),
+                                color = NanaColors.SageBg,
+                                border = BorderStroke(1.2.dp, NanaColors.SageGreen),
+                            ) {
+                                Text(
+                                    text = "✓ 你已确认（等待 ${waitingNames.joinToString("、")}）",
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                                    color = NanaColors.SageGreen,
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.Bold,
+                                )
+                            }
                         }
                     }
                 }
@@ -436,7 +519,7 @@ private fun TurnCalloutBanner(
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Text("确认进度：", fontSize = 11.5.sp, fontWeight = FontWeight.Bold, color = NanaColors.InkMuted)
+                    Text("确认：", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = NanaColors.InkMuted)
                     requiredHumans.forEach { p ->
                         val ok = p.playerId in view.resolutionConfirmedPlayerIds
                         TagChip(
@@ -456,6 +539,7 @@ private fun OpponentSeatCard(
     player: PublicPlayerView,
     isActiveTurn: Boolean,
     canInteract: Boolean,
+    isMobile: Boolean,
     maxCardValue: Int,
     phase: GamePhase,
     onRevealMin: () -> Unit,
@@ -470,8 +554,8 @@ private fun OpponentSeatCard(
         animationSpec = tween(250),
     )
     Surface(
-        modifier = Modifier.widthIn(min = 210.dp, max = 270.dp),
-        shape = RoundedCornerShape(14.dp),
+        modifier = if (isMobile) Modifier.width(166.dp) else Modifier.widthIn(min = 210.dp, max = 270.dp),
+        shape = RoundedCornerShape(13.dp),
         color = cardBg,
         border = BorderStroke(
             width = if (isActiveTurn) 2.2.dp else 1.2.dp,
@@ -480,8 +564,8 @@ private fun OpponentSeatCard(
         shadowElevation = if (isActiveTurn) 4.dp else 1.dp,
     ) {
         Column(
-            modifier = Modifier.padding(10.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier.padding(if (isMobile) 8.dp else 10.dp),
+            verticalArrangement = Arrangement.spacedBy(if (isMobile) 6.dp else 8.dp),
         ) {
             // Header row
             Row(
@@ -491,28 +575,29 @@ private fun OpponentSeatCard(
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(5.dp),
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
                     modifier = Modifier.weight(1f),
                 ) {
                     Box(
                         modifier = Modifier
-                            .size(8.dp)
+                            .size(7.dp)
                             .clip(CircleShape)
                             .background(if (player.isConnected) NanaColors.SageGreen else NanaColors.InkLight)
                     )
                     Text(
                         text = player.nickname,
-                        fontSize = 13.5.sp,
+                        fontSize = if (isMobile) 12.sp else 13.5.sp,
                         fontWeight = FontWeight.ExtraBold,
                         color = NanaColors.InkDark,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f, fill = false),
                     )
-                    if (player.isBot) TagChip("AI", NanaColors.CobaltBg, NanaColors.CobaltBlue)
+                    if (player.isBot && !isMobile) TagChip("AI", NanaColors.CobaltBg, NanaColors.CobaltBlue)
                 }
                 Text(
-                    text = "剩 ${player.remainingHandCount} 张",
-                    fontSize = 11.sp,
+                    text = "${player.remainingHandCount}张",
+                    fontSize = 10.5.sp,
                     fontWeight = FontWeight.Bold,
                     color = NanaColors.InkMuted,
                 )
@@ -529,7 +614,7 @@ private fun OpponentSeatCard(
                     }
                 }
             } else {
-                Text("暂无三连", fontSize = 11.sp, color = NanaColors.InkLight)
+                Text("暂无三连", fontSize = 10.5.sp, color = NanaColors.InkLight)
             }
 
             // Visual revealed cards from this opponent (if any this turn)
@@ -541,7 +626,8 @@ private fun OpponentSeatCard(
                     else -> CardHighlightState.ACTIVE_MATCH
                 }
                 Row(
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    modifier = Modifier.horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(5.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     revealedCards.forEach { (card, tag) ->
@@ -550,8 +636,8 @@ private fun OpponentSeatCard(
                                 cardId = card.id,
                                 value = card.value,
                                 maxCardValue = maxCardValue,
-                                width = 50.dp,
-                                height = 70.dp,
+                                width = if (isMobile) 42.dp else 50.dp,
+                                height = if (isMobile) 58.dp else 70.dp,
                                 highlight = hl,
                                 cornerTag = tag,
                             )
@@ -560,13 +646,16 @@ private fun OpponentSeatCard(
                 }
             } else {
                 // Miniature face-down hand fan indicator
-                Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
-                    val shown = player.remainingHandCount.coerceAtMost(8)
+                Row(horizontalArrangement = Arrangement.spacedBy(if (isMobile) 2.dp else 3.dp)) {
+                    val shown = player.remainingHandCount.coerceAtMost(if (isMobile) 6 else 8)
                     repeat(shown) {
-                        NanaFaceDownCard(width = 18.dp, height = 26.dp)
+                        NanaFaceDownCard(
+                            width = if (isMobile) 15.dp else 18.dp,
+                            height = if (isMobile) 22.dp else 26.dp,
+                        )
                     }
                     if (player.remainingHandCount == 0) {
-                        Text("手牌已空", fontSize = 11.sp, color = NanaColors.InkLight)
+                        Text("手牌已空", fontSize = 10.5.sp, color = NanaColors.InkLight)
                     }
                 }
             }
@@ -574,27 +663,33 @@ private fun OpponentSeatCard(
             // Reveal Min / Reveal Max buttons with tactile select animation
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                horizontalArrangement = Arrangement.spacedBy(5.dp),
             ) {
                 Button(
                     onClick = onRevealMin,
                     enabled = canInteract,
-                    modifier = Modifier.weight(1f).height(32.dp).tactileSelectAnimation(enabled = canInteract),
-                    contentPadding = PaddingValues(horizontal = 6.dp, vertical = 0.dp),
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(if (isMobile) 28.dp else 32.dp)
+                        .tactileSelectAnimation(enabled = canInteract),
+                    contentPadding = PaddingValues(horizontal = 3.dp, vertical = 0.dp),
                     colors = NanaButtonStyles.primary(NanaColors.CobaltBlue),
-                    shape = RoundedCornerShape(8.dp),
+                    shape = RoundedCornerShape(7.dp),
                 ) {
-                    Text("◀ 翻最小", fontSize = 11.5.sp, fontWeight = FontWeight.Bold)
+                    Text(if (isMobile) "◀最小" else "◀ 翻最小", fontSize = if (isMobile) 10.5.sp else 11.5.sp, fontWeight = FontWeight.Bold)
                 }
                 Button(
                     onClick = onRevealMax,
                     enabled = canInteract,
-                    modifier = Modifier.weight(1f).height(32.dp).tactileSelectAnimation(enabled = canInteract),
-                    contentPadding = PaddingValues(horizontal = 6.dp, vertical = 0.dp),
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(if (isMobile) 28.dp else 32.dp)
+                        .tactileSelectAnimation(enabled = canInteract),
+                    contentPadding = PaddingValues(horizontal = 3.dp, vertical = 0.dp),
                     colors = NanaButtonStyles.primary(NanaColors.Terracotta),
-                    shape = RoundedCornerShape(8.dp),
+                    shape = RoundedCornerShape(7.dp),
                 ) {
-                    Text("翻最大 ▶", fontSize = 11.5.sp, fontWeight = FontWeight.Bold)
+                    Text(if (isMobile) "最大▶" else "翻最大 ▶", fontSize = if (isMobile) 10.5.sp else 11.5.sp, fontWeight = FontWeight.Bold)
                 }
             }
         }
@@ -606,6 +701,7 @@ private fun CurrentRevealsStrip(
     reveals: List<RevealedCard>,
     phase: GamePhase,
     maxCardValue: Int,
+    isMobile: Boolean,
 ) {
     val hasMismatch = reveals.map { it.card.value }.distinct().size > 1
     val hl = when {
@@ -614,15 +710,21 @@ private fun CurrentRevealsStrip(
         hasMismatch -> CardHighlightState.MISMATCH
         else -> CardHighlightState.ACTIVE_MATCH
     }
+    val cardW = if (isMobile) 46.dp else 52.dp
+    val cardH = if (isMobile) 64.dp else 72.dp
+    val slotColW = if (isMobile) 68.dp else 76.dp
+
     Row(
         modifier = Modifier
             .clip(RoundedCornerShape(12.dp))
             .background(NanaColors.PaperSurface.copy(alpha = 0.88f))
-            .padding(horizontal = 14.dp, vertical = 8.dp),
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
+            .padding(horizontal = if (isMobile) 10.dp else 14.dp, vertical = if (isMobile) 6.dp else 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(if (isMobile) 6.dp else 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text("本回合翻牌：", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = NanaColors.InkMuted)
+        if (!isMobile) {
+            Text("本回合翻牌：", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = NanaColors.InkMuted)
+        }
         for (slotIdx in 0 until 3) {
             val r = reveals.getOrNull(slotIdx)
             if (r != null) {
@@ -630,31 +732,39 @@ private fun CurrentRevealsStrip(
                     is RevealSource.FromCenter -> "桌面#${s.slotIndex + 1}"
                     is RevealSource.FromHand -> "${s.ownerNickname}${if (s.isMin) "最小" else "最大"}"
                 }
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Column(
+                    modifier = Modifier.width(slotColW),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
                     key(r.card.id) {
                         NanaRevealFlipInCard(
                             cardId = r.card.id,
                             value = r.card.value,
                             maxCardValue = maxCardValue,
-                            width = 52.dp,
-                            height = 72.dp,
+                            width = cardW,
+                            height = cardH,
                             highlight = hl,
                             cornerTag = "${slotIdx + 1}",
                         )
                     }
                     Text(
                         text = srcText,
-                        fontSize = 10.sp,
+                        fontSize = 9.5.sp,
                         color = NanaColors.InkMuted,
                         maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        textAlign = TextAlign.Center,
                     )
                 }
             } else {
                 val isNextSlot = slotIdx == reveals.size && phase == GamePhase.PLAYING
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Column(
+                    modifier = Modifier.width(slotColW),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
                     Box(
                         modifier = Modifier
-                            .size(width = 52.dp, height = 72.dp)
+                            .size(width = cardW, height = cardH)
                             .clip(RoundedCornerShape(10.dp))
                             .background(if (isNextSlot) NanaColors.GoldSevenBg.copy(alpha = 0.5f) else NanaColors.TableMatInner.copy(alpha = 0.4f))
                             .border(
@@ -666,14 +776,14 @@ private fun CurrentRevealsStrip(
                     ) {
                         Text(
                             text = "第${slotIdx + 1}翻",
-                            fontSize = 11.sp,
+                            fontSize = 10.5.sp,
                             fontWeight = if (isNextSlot) FontWeight.ExtraBold else FontWeight.Medium,
                             color = if (isNextSlot) NanaColors.GoldSeven else NanaColors.InkLight,
                         )
                     }
                     Text(
                         text = if (isNextSlot) "待选择" else "—",
-                        fontSize = 10.sp,
+                        fontSize = 9.5.sp,
                         color = if (isNextSlot) NanaColors.GoldSeven else NanaColors.InkLight,
                     )
                 }
@@ -687,6 +797,7 @@ private fun MyHandDock(
     me: PublicPlayerView,
     view: ProjectedNanaView,
     isMyTurn: Boolean,
+    isMobile: Boolean,
     revealedIds: Set<String>,
     onRevealMin: () -> Unit,
     onRevealMax: () -> Unit,
@@ -696,11 +807,11 @@ private fun MyHandDock(
     val unrevealedHand = fullHand.filterNot { it.id in revealedIds }
     val minCardId = unrevealedHand.firstOrNull()?.id
     val maxCardId = unrevealedHand.lastOrNull()?.id
+    var showMobileEmotes by remember { mutableStateOf(false) }
 
-    // Compute live winning target hints for the player based on claimedTrios and GameMode!
     val targetHints = remember(me.claimedTrios, view.mode, view.maxCardValue) {
         if (view.mode == GameMode.SIMPLE_TRIO) {
-            if (me.claimedTrios.size == 2) "再集齐任意 1 组三连或【7】即可获胜！" else "集齐 3 组三连或三张【7】即胜"
+            if (me.claimedTrios.size == 2) "再集齐任意 1 组三连或【7】即胜！" else "集齐 3 组三连或三张【7】即胜"
         } else {
             val partners = me.claimedTrios
                 .flatMap { NanaRules.connectedNumbers(it, view.maxCardValue) }
@@ -708,9 +819,9 @@ private fun MyHandDock(
                 .filterNot { it in me.claimedTrios }
                 .sorted()
             if (partners.isNotEmpty()) {
-                "七巧听牌：凑齐 ${partners.joinToString(" / ") { "【$it】" }} 或【7】立刻获胜！"
+                "听牌：凑齐 ${partners.joinToString(" / ") { "【$it】" }} 或【7】即胜！"
             } else {
-                "凑齐三张【7】，或两组和/差为 7 的三连即可获胜"
+                "凑齐三张【7】或两组和/差为 7 的三连即胜"
             }
         }
     }
@@ -722,84 +833,105 @@ private fun MyHandDock(
         border = BorderStroke(1.5.dp, if (isMyTurn) NanaColors.SageGreen else NanaColors.BorderWarm),
     ) {
         Column(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = if (isMobile) 10.dp else 14.dp, vertical = if (isMobile) 6.dp else 10.dp),
+            verticalArrangement = Arrangement.spacedBy(if (isMobile) 5.dp else 8.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Row(
-                modifier = Modifier.widthIn(max = 1040.dp).fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
+            if (isMobile) {
+                // Mobile Dock Header: My Hand + Claimed Trios + Collapsible Emote Toggle
                 Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    modifier = Modifier.weight(1f),
                 ) {
-                    Text(
-                        text = "我的手牌（已从小到大排序）",
-                        fontSize = 13.5.sp,
-                        fontWeight = FontWeight.ExtraBold,
-                        color = NanaColors.InkDark,
-                    )
-                    if (me.claimedTrios.isNotEmpty()) {
-                        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Row(
+                        modifier = Modifier.weight(1f).horizontalScroll(rememberScrollState()),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        Text(
+                            text = "我的手牌",
+                            fontSize = 12.5.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            color = NanaColors.InkDark,
+                        )
+                        if (me.claimedTrios.isNotEmpty()) {
                             me.claimedTrios.forEach { NanaTrioBadge(it) }
+                        } else {
+                            Text(
+                                text = targetHints,
+                                fontSize = 10.5.sp,
+                                color = NanaColors.GoldSeven,
+                                fontWeight = FontWeight.SemiBold,
+                                maxLines = 1,
+                            )
                         }
                     }
+                    Spacer(Modifier.width(6.dp))
+                    Surface(
+                        shape = RoundedCornerShape(14.dp),
+                        color = if (showMobileEmotes) NanaColors.GoldSevenBg else NanaColors.PaperSoft,
+                        border = BorderStroke(1.dp, if (showMobileEmotes) NanaColors.GoldSeven else NanaColors.BorderWarm),
+                        onClick = { showMobileEmotes = !showMobileEmotes },
+                    ) {
+                        Text(
+                            text = if (showMobileEmotes) "收起 😊" else "表情 😊",
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = NanaColors.InkDark,
+                        )
+                    }
+                }
+
+                if (me.claimedTrios.isNotEmpty()) {
                     Text(
                         text = targetHints,
-                        fontSize = 11.5.sp,
+                        fontSize = 10.5.sp,
                         color = NanaColors.GoldSeven,
                         fontWeight = FontWeight.Bold,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.fillMaxWidth(),
                     )
                 }
 
-                // Quick Emote Bar
-                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    QuickEmote.entries.forEach { em ->
-                        Surface(
-                            modifier = Modifier.clip(CircleShape),
-                            color = NanaColors.PaperSoft,
-                            border = BorderStroke(1.dp, NanaColors.BorderWarm),
-                            onClick = { onSendEmote(em) },
-                        ) {
-                            Text(
-                                text = em.glyph,
-                                modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp),
-                                fontSize = 14.sp,
-                            )
+                AnimatedVisibility(visible = showMobileEmotes) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
+                    ) {
+                        QuickEmote.entries.forEach { em ->
+                            Surface(
+                                shape = RoundedCornerShape(16.dp),
+                                color = NanaColors.PaperSoft,
+                                border = BorderStroke(1.dp, NanaColors.BorderWarm),
+                                onClick = {
+                                    onSendEmote(em)
+                                    showMobileEmotes = false
+                                },
+                            ) {
+                                Text(
+                                    text = "${em.glyph} ${em.labelZh}",
+                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                                    fontSize = 11.sp,
+                                    color = NanaColors.InkDark,
+                                )
+                            }
                         }
                     }
                 }
-            }
 
-            // Hand cards row + explicit Min/Max quick buttons with tactile animations
-            Row(
-                modifier = Modifier.widthIn(max = 1040.dp).fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                Button(
-                    onClick = onRevealMin,
-                    enabled = isMyTurn && unrevealedHand.isNotEmpty(),
-                    modifier = Modifier.tactileSelectAnimation(enabled = isMyTurn && unrevealedHand.isNotEmpty()),
-                    colors = NanaButtonStyles.primary(NanaColors.CobaltBlue),
-                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
-                    shape = RoundedCornerShape(10.dp),
-                ) {
-                    Text("亮自己\n最小 ◀", fontSize = 11.5.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
-                }
-
+                // Full-width horizontal scrollable hand cards (6 cards visible at once!)
                 Row(
-                    modifier = Modifier.weight(1f).horizontalScroll(rememberScrollState()).padding(vertical = 8.dp),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
+                    modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(vertical = 4.dp),
+                    horizontalArrangement = Arrangement.spacedBy(5.dp, Alignment.CenterHorizontally),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     if (fullHand.isEmpty()) {
-                        Text("你的手牌已全部凑成三连！仍可翻开桌面和对手的牌继续游戏。", fontSize = 12.sp, color = NanaColors.InkMuted)
+                        Text("你的手牌已全部凑成三连！可继续翻桌面和对手的牌。", fontSize = 11.5.sp, color = NanaColors.InkMuted)
                     } else {
                         fullHand.forEach { card ->
                             val isRevealed = card.id in revealedIds
@@ -822,8 +954,8 @@ private fun MyHandDock(
                                 NanaFaceUpCard(
                                     value = card.value,
                                     maxCardValue = view.maxCardValue,
-                                    width = 68.dp,
-                                    height = 96.dp,
+                                    width = 56.dp,
+                                    height = 78.dp,
                                     highlight = hl,
                                     cornerTag = tag,
                                     enabled = playable,
@@ -837,15 +969,154 @@ private fun MyHandDock(
                     }
                 }
 
-                Button(
-                    onClick = onRevealMax,
-                    enabled = isMyTurn && unrevealedHand.isNotEmpty(),
-                    modifier = Modifier.tactileSelectAnimation(enabled = isMyTurn && unrevealedHand.isNotEmpty()),
-                    colors = NanaButtonStyles.primary(NanaColors.Terracotta),
-                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
-                    shape = RoundedCornerShape(10.dp),
+                // Thumb-friendly 2-button bar underneath the hand
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    Text("▶ 亮自己\n最大", fontSize = 11.5.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+                    Button(
+                        onClick = onRevealMin,
+                        enabled = isMyTurn && unrevealedHand.isNotEmpty(),
+                        modifier = Modifier.weight(1f).height(34.dp).tactileSelectAnimation(enabled = isMyTurn && unrevealedHand.isNotEmpty()),
+                        colors = NanaButtonStyles.primary(NanaColors.CobaltBlue),
+                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
+                        shape = RoundedCornerShape(9.dp),
+                    ) {
+                        Text("◀ 亮自己最小", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                    }
+                    Button(
+                        onClick = onRevealMax,
+                        enabled = isMyTurn && unrevealedHand.isNotEmpty(),
+                        modifier = Modifier.weight(1f).height(34.dp).tactileSelectAnimation(enabled = isMyTurn && unrevealedHand.isNotEmpty()),
+                        colors = NanaButtonStyles.primary(NanaColors.Terracotta),
+                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
+                        shape = RoundedCornerShape(9.dp),
+                    ) {
+                        Text("亮自己最大 ▶", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                    }
+                }
+            } else {
+                // Desktop Dock Header
+                Row(
+                    modifier = Modifier.widthIn(max = 1040.dp).fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        modifier = Modifier.weight(1f),
+                    ) {
+                        Text(
+                            text = "我的手牌（已从小到大排序）",
+                            fontSize = 13.5.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            color = NanaColors.InkDark,
+                        )
+                        if (me.claimedTrios.isNotEmpty()) {
+                            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                me.claimedTrios.forEach { NanaTrioBadge(it) }
+                            }
+                        }
+                        Text(
+                            text = targetHints,
+                            fontSize = 11.5.sp,
+                            color = NanaColors.GoldSeven,
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+
+                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        QuickEmote.entries.forEach { em ->
+                            Surface(
+                                modifier = Modifier.clip(CircleShape),
+                                color = NanaColors.PaperSoft,
+                                border = BorderStroke(1.dp, NanaColors.BorderWarm),
+                                onClick = { onSendEmote(em) },
+                            ) {
+                                Text(
+                                    text = em.glyph,
+                                    modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp),
+                                    fontSize = 14.sp,
+                                )
+                            }
+                        }
+                    }
+                }
+
+                // Desktop Hand cards row + side Min/Max buttons
+                Row(
+                    modifier = Modifier.widthIn(max = 1040.dp).fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    Button(
+                        onClick = onRevealMin,
+                        enabled = isMyTurn && unrevealedHand.isNotEmpty(),
+                        modifier = Modifier.tactileSelectAnimation(enabled = isMyTurn && unrevealedHand.isNotEmpty()),
+                        colors = NanaButtonStyles.primary(NanaColors.CobaltBlue),
+                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
+                        shape = RoundedCornerShape(10.dp),
+                    ) {
+                        Text("亮自己\n最小 ◀", fontSize = 11.5.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+                    }
+
+                    Row(
+                        modifier = Modifier.weight(1f).horizontalScroll(rememberScrollState()).padding(vertical = 8.dp),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        if (fullHand.isEmpty()) {
+                            Text("你的手牌已全部凑成三连！仍可翻开桌面和对手的牌继续游戏。", fontSize = 12.sp, color = NanaColors.InkMuted)
+                        } else {
+                            fullHand.forEach { card ->
+                                val isRevealed = card.id in revealedIds
+                                val isMin = card.id == minCardId
+                                val isMax = card.id == maxCardId
+                                val playable = isMyTurn && !isRevealed && (isMin || isMax)
+                                val tag = when {
+                                    isRevealed -> "已亮"
+                                    isMin && isMax -> "唯一"
+                                    isMin -> "最小"
+                                    isMax -> "最大"
+                                    else -> null
+                                }
+                                val hl = when {
+                                    isRevealed -> CardHighlightState.ALREADY_REVEALED
+                                    playable -> CardHighlightState.PLAYABLE_END
+                                    else -> CardHighlightState.NORMAL
+                                }
+                                key(card.id) {
+                                    NanaFaceUpCard(
+                                        value = card.value,
+                                        maxCardValue = view.maxCardValue,
+                                        width = 68.dp,
+                                        height = 96.dp,
+                                        highlight = hl,
+                                        cornerTag = tag,
+                                        enabled = playable,
+                                        lifted = isRevealed,
+                                        onClick = {
+                                            if (isMin) onRevealMin() else if (isMax) onRevealMax()
+                                        },
+                                    )
+                                }
+                            }
+                        }
+                    }
+
+                    Button(
+                        onClick = onRevealMax,
+                        enabled = isMyTurn && unrevealedHand.isNotEmpty(),
+                        modifier = Modifier.tactileSelectAnimation(enabled = isMyTurn && unrevealedHand.isNotEmpty()),
+                        colors = NanaButtonStyles.primary(NanaColors.Terracotta),
+                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
+                        shape = RoundedCornerShape(10.dp),
+                    ) {
+                        Text("▶ 亮自己\n最大", fontSize = 11.5.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+                    }
                 }
             }
 
@@ -859,6 +1130,7 @@ private fun VictoryOverlay(
     view: ProjectedNanaView,
     isHost: Boolean,
     isSoloMode: Boolean,
+    isMobile: Boolean,
     onPlayAgain: () -> Unit,
     onReturnToLobby: () -> Unit,
     onLeave: () -> Unit,
@@ -870,27 +1142,32 @@ private fun VictoryOverlay(
         contentAlignment = Alignment.Center,
     ) {
         Surface(
-            modifier = Modifier.padding(24.dp).widthIn(max = 520.dp).fillMaxWidth(),
-            shape = RoundedCornerShape(22.dp),
+            modifier = Modifier
+                .padding(if (isMobile) 14.dp else 24.dp)
+                .widthIn(max = 520.dp)
+                .fillMaxWidth(),
+            shape = RoundedCornerShape(20.dp),
             color = NanaColors.PaperSurface,
             border = BorderStroke(3.dp, NanaColors.GoldSeven),
             shadowElevation = 16.dp,
         ) {
             Column(
-                modifier = Modifier.padding(24.dp),
+                modifier = Modifier
+                    .verticalScroll(rememberScrollState())
+                    .padding(if (isMobile) 16.dp else 24.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(14.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                Text("🏆", fontSize = 42.sp)
+                Text("🏆", fontSize = if (isMobile) 34.sp else 42.sp)
                 Text(
                     text = "${view.winnerNickname ?: "冠军"} 获胜！",
-                    fontSize = 24.sp,
+                    fontSize = if (isMobile) 20.sp else 24.sp,
                     fontWeight = FontWeight.Black,
                     color = NanaColors.GoldSeven,
                 )
                 Text(
                     text = view.winReason?.labelZh.orEmpty(),
-                    fontSize = 14.sp,
+                    fontSize = if (isMobile) 13.sp else 14.sp,
                     fontWeight = FontWeight.Bold,
                     color = NanaColors.InkDark,
                     textAlign = TextAlign.Center,
@@ -898,6 +1175,7 @@ private fun VictoryOverlay(
 
                 if (view.winningTrioValues.isNotEmpty()) {
                     Row(
+                        modifier = Modifier.horizontalScroll(rememberScrollState()),
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
@@ -905,8 +1183,8 @@ private fun VictoryOverlay(
                             NanaFaceUpCard(
                                 value = v,
                                 maxCardValue = view.maxCardValue,
-                                width = 68.dp,
-                                height = 96.dp,
+                                width = if (isMobile) 58.dp else 68.dp,
+                                height = if (isMobile) 82.dp else 96.dp,
                                 highlight = CardHighlightState.TRIO_SUCCESS,
                                 cornerTag = "×3",
                             )
@@ -935,7 +1213,11 @@ private fun VictoryOverlay(
                                 fontSize = 13.sp,
                                 fontWeight = if (p.playerId == view.winnerId) FontWeight.ExtraBold else FontWeight.Medium,
                                 color = if (p.playerId == view.winnerId) NanaColors.GoldSeven else NanaColors.InkDark,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f),
                             )
+                            Spacer(Modifier.width(8.dp))
                             Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                                 if (p.claimedTrios.isEmpty()) {
                                     Text("0 组", fontSize = 12.sp, color = NanaColors.InkLight)
@@ -970,7 +1252,7 @@ private fun VictoryOverlay(
                                 border = NanaButtonStyles.secondaryBorder(),
                                 shape = RoundedCornerShape(12.dp),
                             ) {
-                                Text("回准备厅改规则", fontWeight = FontWeight.Bold)
+                                Text("回准备厅", fontWeight = FontWeight.Bold)
                             }
                         }
                     } else {
