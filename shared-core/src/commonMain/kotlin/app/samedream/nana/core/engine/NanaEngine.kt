@@ -9,7 +9,7 @@ sealed interface EngineOutcome {
 
 object NanaEngine {
 
-    private val BOT_NAMES = listOf("小七(AI)", "抹茶(AI)", "栗子(AI)", "柚子(AI)", "樱桃(AI)")
+    private val BOT_NAMES = listOf("小七(AI)", "抹茶(AI)", "栗子(AI)", "桃子(AI)", "樱桃(AI)")
 
     fun createLobby(
         roomCode: String,

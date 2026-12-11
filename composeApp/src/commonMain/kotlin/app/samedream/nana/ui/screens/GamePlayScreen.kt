@@ -523,7 +523,7 @@ private fun TurnCalloutBanner(
                     requiredHumans.forEach { p ->
                         val ok = p.playerId in view.resolutionConfirmedPlayerIds
                         TagChip(
-                            text = if (ok) "✓ ${p.nickname}" else "⏳ ${p.nickname}",
+                            text = if (ok) "✓ ${p.nickname}" else "... ${p.nickname}",
                             bg = if (ok) NanaColors.SageBg else NanaColors.PaperSurface,
                             fg = if (ok) NanaColors.SageGreen else NanaColors.InkMuted,
                         )
@@ -676,7 +676,7 @@ private fun OpponentSeatCard(
                     colors = NanaButtonStyles.primary(NanaColors.CobaltBlue),
                     shape = RoundedCornerShape(7.dp),
                 ) {
-                    Text(if (isMobile) "◀最小" else "◀ 翻最小", fontSize = if (isMobile) 10.5.sp else 11.5.sp, fontWeight = FontWeight.Bold)
+                    Text(if (isMobile) "< 最小" else "< 翻最小", fontSize = if (isMobile) 10.5.sp else 11.5.sp, fontWeight = FontWeight.Bold)
                 }
                 Button(
                     onClick = onRevealMax,
@@ -689,7 +689,7 @@ private fun OpponentSeatCard(
                     colors = NanaButtonStyles.primary(NanaColors.Terracotta),
                     shape = RoundedCornerShape(7.dp),
                 ) {
-                    Text(if (isMobile) "最大▶" else "翻最大 ▶", fontSize = if (isMobile) 10.5.sp else 11.5.sp, fontWeight = FontWeight.Bold)
+                    Text(if (isMobile) "最大 >" else "翻最大 >", fontSize = if (isMobile) 10.5.sp else 11.5.sp, fontWeight = FontWeight.Bold)
                 }
             }
         }
@@ -877,7 +877,7 @@ private fun MyHandDock(
                         onClick = { showMobileEmotes = !showMobileEmotes },
                     ) {
                         Text(
-                            text = if (showMobileEmotes) "收起 😊" else "表情 😊",
+                            text = if (showMobileEmotes) "收起表情" else "互动表情",
                             modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
                             fontSize = 11.sp,
                             fontWeight = FontWeight.Bold,
@@ -900,7 +900,7 @@ private fun MyHandDock(
 
                 AnimatedVisibility(visible = showMobileEmotes) {
                     Row(
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
                         horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
                     ) {
                         QuickEmote.entries.forEach { em ->
@@ -914,7 +914,7 @@ private fun MyHandDock(
                                 },
                             ) {
                                 Text(
-                                    text = "${em.glyph} ${em.labelZh}",
+                                    text = "[${em.glyph}] ${em.labelZh}",
                                     modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
                                     fontSize = 11.sp,
                                     color = NanaColors.InkDark,
@@ -982,7 +982,7 @@ private fun MyHandDock(
                         contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
                         shape = RoundedCornerShape(9.dp),
                     ) {
-                        Text("◀ 亮自己最小", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                        Text("< 亮自己最小", fontSize = 12.sp, fontWeight = FontWeight.Bold)
                     }
                     Button(
                         onClick = onRevealMax,
@@ -992,7 +992,7 @@ private fun MyHandDock(
                         contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
                         shape = RoundedCornerShape(9.dp),
                     ) {
-                        Text("亮自己最大 ▶", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                        Text("亮自己最大 >", fontSize = 12.sp, fontWeight = FontWeight.Bold)
                     }
                 }
             } else {
@@ -1038,8 +1038,10 @@ private fun MyHandDock(
                             ) {
                                 Text(
                                     text = em.glyph,
-                                    modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp),
-                                    fontSize = 14.sp,
+                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = NanaColors.InkDark,
                                 )
                             }
                         }
@@ -1060,7 +1062,7 @@ private fun MyHandDock(
                         contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
                         shape = RoundedCornerShape(10.dp),
                     ) {
-                        Text("亮自己\n最小 ◀", fontSize = 11.5.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+                        Text("亮自己\n最小 <", fontSize = 11.5.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
                     }
 
                     Row(
@@ -1115,7 +1117,7 @@ private fun MyHandDock(
                         contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
                         shape = RoundedCornerShape(10.dp),
                     ) {
-                        Text("▶ 亮自己\n最大", fontSize = 11.5.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+                        Text("> 亮自己\n最大", fontSize = 11.5.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
                     }
                 }
             }
@@ -1158,7 +1160,19 @@ private fun VictoryOverlay(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                Text("🏆", fontSize = if (isMobile) 34.sp else 42.sp)
+                Surface(
+                    shape = CircleShape,
+                    color = NanaColors.GoldSevenBg,
+                    border = BorderStroke(2.dp, NanaColors.GoldSeven),
+                ) {
+                    Text(
+                        text = "★",
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                        fontSize = if (isMobile) 26.sp else 32.sp,
+                        fontWeight = FontWeight.Black,
+                        color = NanaColors.GoldSeven,
+                    )
+                }
                 Text(
                     text = "${view.winnerNickname ?: "冠军"} 获胜！",
                     fontSize = if (isMobile) 20.sp else 24.sp,

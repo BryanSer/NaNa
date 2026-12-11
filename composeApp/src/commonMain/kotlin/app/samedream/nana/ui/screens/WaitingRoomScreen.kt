@@ -106,7 +106,7 @@ fun WaitingRoomScreen(
                                 border = NanaButtonStyles.secondaryBorder(),
                                 shape = RoundedCornerShape(10.dp),
                             ) {
-                                Text("📖 玩法说明", fontSize = 12.5.sp, fontWeight = FontWeight.Bold)
+                                Text("玩法说明", fontSize = 12.5.sp, fontWeight = FontWeight.Bold)
                             }
                             OutlinedButton(
                                 onClick = onLeave,
@@ -203,7 +203,7 @@ fun WaitingRoomScreen(
 
                         InviteLinkBlock(
                             isMobile = isMobile,
-                            title = "🤖 邀请外部 AI Agent 参战（含完整玩法与 REST 接口）",
+                            title = "邀请外部 AI Agent 参战（含完整玩法与 REST 接口）",
                             url = agentInviteUrl,
                             accent = NanaColors.SageGreen,
                             buttonLabel = "复制 Agent 链接",

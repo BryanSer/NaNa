@@ -55,11 +55,11 @@ enum class WinReason(val labelZh: String) {
 
 @Serializable
 enum class QuickEmote(val labelZh: String, val glyph: String) {
-    THINKING("沉思中", "🤔"),
-    AHA("记住了！", "💡"),
-    SWEAT("差点就中", "😅"),
-    SUSPICIOUS("你手里有7吧", "👀"),
-    CELEBRATE("漂亮！", "🎉"),
+    THINKING("沉思中", "思"),
+    AHA("记住了！", "记"),
+    SWEAT("差点就中", "汗"),
+    SUSPICIOUS("你手里有7吧", "盯"),
+    CELEBRATE("漂亮！", "赞"),
 }
 
 @Serializable

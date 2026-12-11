@@ -56,7 +56,7 @@ fun RulesDialog(onDismiss: () -> Unit) {
                 ) {
                     RuleSection(
                         title = "1. 牌组与发牌（支持 2–6 人）",
-                        body = "数字 1～12 每种各 3 张（共 36 张；2 人局移除 11 和 12，共 30 张）。每人手牌自动按「从小到大」排好，其余暗扣在桌面中央。",
+                        body = "数字 1~12 每种各 3 张（共 36 张；2 人局移除 11 和 12，共 30 张）。每人手牌自动按「从小到大」排好，其余暗扣在桌面中央。",
                     )
                     RuleSection(
                         title = "2. 轮到你时如何翻牌？（每回合翻满 3 张）",
@@ -87,7 +87,7 @@ fun RulesDialog(onDismiss: () -> Unit) {
                             horizontalArrangement = Arrangement.spacedBy(6.dp),
                         ) {
                             NanaTrioBadge(7, highlighted = true)
-                            Text("集齐三张 7 → 立刻绝杀获胜！", fontSize = 12.5.sp, color = NanaColors.InkDark, modifier = Modifier.weight(1f))
+                            Text("集齐三张 7 => 立刻绝杀获胜！", fontSize = 12.5.sp, color = NanaColors.InkDark, modifier = Modifier.weight(1f))
                         }
                         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                             Row(

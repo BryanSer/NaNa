@@ -304,7 +304,7 @@ private fun HomeLobbyScreen(
                                     border = NanaButtonStyles.secondaryBorder(),
                                     shape = RoundedCornerShape(10.dp),
                                 ) {
-                                    Text("📖 玩法说明", fontWeight = FontWeight.Bold, fontSize = 12.5.sp)
+                                    Text("玩法说明", fontWeight = FontWeight.Bold, fontSize = 12.5.sp)
                                 }
                                 OutlinedButton(
                                     onClick = { openExternalUrl(buildAgentGuideUrl()) },
@@ -314,7 +314,7 @@ private fun HomeLobbyScreen(
                                     border = NanaButtonStyles.secondaryBorder(),
                                     shape = RoundedCornerShape(10.dp),
                                 ) {
-                                    Text("🤖 Agent 接口", fontWeight = FontWeight.Bold, fontSize = 12.5.sp, color = NanaColors.SageGreen)
+                                    Text("Agent 接口", fontWeight = FontWeight.Bold, fontSize = 12.5.sp, color = NanaColors.SageGreen)
                                 }
                             }
                         }
@@ -340,7 +340,7 @@ private fun HomeLobbyScreen(
                                 border = NanaButtonStyles.secondaryBorder(),
                                 shape = RoundedCornerShape(10.dp),
                             ) {
-                                Text("📖 玩法说明", fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                                Text("玩法说明", fontWeight = FontWeight.Bold, fontSize = 13.sp)
                             }
                             OutlinedButton(
                                 onClick = { openExternalUrl(buildAgentGuideUrl()) },
@@ -349,7 +349,7 @@ private fun HomeLobbyScreen(
                                 border = NanaButtonStyles.secondaryBorder(),
                                 shape = RoundedCornerShape(10.dp),
                             ) {
-                                Text("🤖 Agent 接口", fontWeight = FontWeight.Bold, fontSize = 13.sp, color = NanaColors.SageGreen)
+                                Text("Agent 接口", fontWeight = FontWeight.Bold, fontSize = 13.sp, color = NanaColors.SageGreen)
                             }
                         }
                     }
@@ -489,7 +489,7 @@ internal fun OpenSourceFooter(
     ) {
         if (!compact) {
             Text(
-                text = "致敬实体桌游《Nana / Trio》（设计师：宮野華也 Kaya Miyano）· 基于 Kotlin Multiplatform + Compose WebAssembly 构建",
+                text = "致敬实体桌游《Nana / Trio》（设计师：宫野华也 Kaya Miyano）· 基于 Kotlin Multiplatform + Compose WebAssembly 构建",
                 fontSize = 11.5.sp,
                 color = NanaColors.InkLight,
                 textAlign = TextAlign.Center,
@@ -546,7 +546,7 @@ private fun OnlineMultiplayerCard(
             modifier = Modifier.padding(18.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Text("🌐 在线好友联机（2–6 人）", fontSize = 17.sp, fontWeight = FontWeight.Black, color = NanaColors.InkDark)
+            Text("在线好友联机（2–6 人）", fontSize = 17.sp, fontWeight = FontWeight.Black, color = NanaColors.InkDark)
             Text("一键建房生成邀请链接，支持中途断线重连与 AI 补位", fontSize = 12.sp, color = NanaColors.InkMuted)
 
             ModeChipSelector(selected = selectedMode, onSelect = onSelectMode)
@@ -619,7 +619,7 @@ private fun SoloAiPracticeCard(
             modifier = Modifier.padding(18.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Text("🤖 单人 AI 演练", fontSize = 17.sp, fontWeight = FontWeight.Black, color = NanaColors.InkDark)
+            Text("单人 AI 演练", fontSize = 17.sp, fontWeight = FontWeight.Black, color = NanaColors.InkDark)
             Text("无需等待好友，立即与具备记忆推理能力的 AI 牌友来一局！", fontSize = 12.sp, color = NanaColors.InkMuted)
 
             Text("选择局数人数：", fontSize = 12.5.sp, fontWeight = FontWeight.Bold, color = NanaColors.InkDark)
