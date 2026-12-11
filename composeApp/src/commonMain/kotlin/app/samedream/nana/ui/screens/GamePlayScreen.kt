@@ -848,6 +848,8 @@ private fun MyHandDock(
                     Text("▶ 亮自己\n最大", fontSize = 11.5.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
                 }
             }
+
+            OpenSourceFooter(compact = true)
         }
     }
 }

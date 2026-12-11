@@ -373,6 +373,8 @@ fun WaitingRoomScreen(
                     }
                 }
             }
+
+            OpenSourceFooter(compact = true, modifier = Modifier.padding(top = 4.dp))
         }
     }
 }

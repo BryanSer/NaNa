@@ -358,12 +358,54 @@ private fun HomeLobbyScreen(
                 }
             }
 
+            OpenSourceFooter(modifier = Modifier.padding(top = 6.dp))
+        }
+    }
+}
+
+internal const val NANA_GITHUB_URL = "https://github.com/BryanSer/NaNa"
+internal const val NANA_LICENSE_URL = "https://creativecommons.org/licenses/by-sa/4.0/deed.zh-hans"
+
+@Composable
+internal fun OpenSourceFooter(
+    compact: Boolean = false,
+    modifier: Modifier = Modifier,
+) {
+    Column(
+        modifier = modifier.fillMaxWidth(),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(if (compact) 2.dp else 4.dp),
+    ) {
+        if (!compact) {
             Text(
                 text = "致敬实体桌游《Nana / Trio》（设计师：宮野華也 Kaya Miyano）· 基于 Kotlin Multiplatform + Compose WebAssembly 构建",
                 fontSize = 11.5.sp,
                 color = NanaColors.InkLight,
                 textAlign = TextAlign.Center,
-                modifier = Modifier.padding(top = 6.dp),
+            )
+        }
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = "GitHub: BryanSer/NaNa",
+                fontSize = if (compact) 11.sp else 12.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = NanaColors.CobaltBlue,
+                modifier = Modifier.clickable { openExternalUrl(NANA_GITHUB_URL) },
+            )
+            Text(
+                text = "·",
+                fontSize = if (compact) 11.sp else 12.sp,
+                color = NanaColors.InkLight,
+            )
+            Text(
+                text = "开源协议：CC BY-SA 4.0",
+                fontSize = if (compact) 11.sp else 12.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = NanaColors.InkMuted,
+                modifier = Modifier.clickable { openExternalUrl(NANA_LICENSE_URL) },
             )
         }
     }
