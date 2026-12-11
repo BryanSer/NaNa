@@ -44,6 +44,7 @@ data class NanaUiState(
     val infoBanner: String? = null,
     val emotes: List<FloatingEmote> = emptyList(),
     val savedSession: SavedOnlineSession? = null,
+    val globalStats: GlobalStatsResponse? = null,
 )
 
 class NanaSessionController(
@@ -62,6 +63,63 @@ class NanaSessionController(
     private var soloState: NanaMatchState? = null
     private var soloBotJob: Job? = null
     private var nextEmoteId: Long = 1L
+    private var statsBaseUrl: String = ""
+    private var pvRecorded: Boolean = false
+
+    fun recordSitePvAndLoadStats(serverBaseUrl: String) {
+        val base = serverBaseUrl.trimEnd('/')
+        statsBaseUrl = base
+        if (pvRecorded) {
+            refreshGlobalStats(base)
+            return
+        }
+        pvRecorded = true
+        scope.launch {
+            runCatching {
+                val res = httpClient.post("$base/api/stats/pv") {
+                    header("X-Nana-Client", "web")
+                }
+                if (res.status.isSuccess()) {
+                    val stats = res.body<GlobalStatsResponse>()
+                    _state.value = _state.value.copy(globalStats = stats)
+                }
+            }
+        }
+    }
+
+    fun refreshGlobalStats(serverBaseUrl: String = statsBaseUrl) {
+        val base = serverBaseUrl.trimEnd('/')
+        if (base.isBlank()) return
+        scope.launch {
+            runCatching {
+                val res = httpClient.get("$base/api/stats") {
+                    header("X-Nana-Client", "web")
+                }
+                if (res.status.isSuccess()) {
+                    val stats = res.body<GlobalStatsResponse>()
+                    _state.value = _state.value.copy(globalStats = stats)
+                }
+            }
+        }
+    }
+
+    private fun recordSoloMatchStat() {
+        val base = statsBaseUrl
+        if (base.isBlank()) return
+        scope.launch {
+            runCatching {
+                val res = httpClient.post("$base/api/stats/match") {
+                    header("X-Nana-Client", "web")
+                    contentType(ContentType.Application.Json)
+                    setBody(RecordMatchStatRequest(mode = "solo"))
+                }
+                if (res.status.isSuccess()) {
+                    val stats = res.body<GlobalStatsResponse>()
+                    _state.value = _state.value.copy(globalStats = stats)
+                }
+            }
+        }
+    }
 
     fun loadSavedNickname(): String = loadLocalStorage(KEY_NICKNAME)?.trim().orEmpty()
 
@@ -129,6 +187,7 @@ class NanaSessionController(
             errorBanner = null,
             infoBanner = null,
         )
+        recordSoloMatchStat()
         scheduleSoloBotOrTimer()
     }
 
@@ -177,6 +236,7 @@ class NanaSessionController(
             runCatching {
                 val base = serverBaseUrl.trimEnd('/')
                 val response = httpClient.post("$base/api/rooms") {
+                    header("X-Nana-Client", "web")
                     contentType(ContentType.Application.Json)
                     setBody(
                         CreateRoomRequest(
@@ -221,6 +281,7 @@ class NanaSessionController(
             runCatching {
                 val base = serverBaseUrl.trimEnd('/')
                 val response = httpClient.post("$base/api/rooms/$cleanCode/join") {
+                    header("X-Nana-Client", "web")
                     contentType(ContentType.Application.Json)
                     setBody(JoinRoomRequest(nickname.trim().ifBlank { "新牌友" }, takeoverOffline))
                 }
@@ -351,8 +412,12 @@ class NanaSessionController(
         if (_state.value.isSoloMode) {
             val st = soloState ?: return
             val out = NanaEngine.startMatch(st, _state.value.myPlayerId, nextSeed = Random.nextLong())
-            if (out is EngineOutcome.Ok) updateSoloState(out.state)
-            else if (out is EngineOutcome.Rejected) _state.value = _state.value.copy(errorBanner = out.reason)
+            if (out is EngineOutcome.Ok) {
+                recordSoloMatchStat()
+                updateSoloState(out.state)
+            } else if (out is EngineOutcome.Rejected) {
+                _state.value = _state.value.copy(errorBanner = out.reason)
+            }
             return
         }
         sendPacketAsync(ClientPacket.StartGame)
@@ -404,6 +469,7 @@ class NanaSessionController(
     fun leaveRoom() {
         disconnect(clearSaved = true)
         setUrlHash("")
+        refreshGlobalStats()
     }
 
     private fun disconnect(clearSaved: Boolean) {

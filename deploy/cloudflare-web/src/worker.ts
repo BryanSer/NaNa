@@ -4,12 +4,61 @@ import {
   buildAgentHtml,
   buildAgentMarkdown,
   buildAgentSpecJson,
+  type GlobalStatsSummary,
   type RoomPublicSummary,
 } from "./agentGuide";
 
 const bridge = NanaEngineBridge.getInstance();
 const CODE_CHARS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 const HTTP_ONLINE_TTL_MS = 120_000;
+const GLOBAL_STATS_DO_KEY = "__GLOBAL_STATS__";
+
+interface GlobalStats extends GlobalStatsSummary {
+  updatedAt: number;
+}
+
+interface GlobalStatsDelta {
+  sitePv?: number;
+  onlineMatches?: number;
+  soloMatches?: number;
+  agentVisits?: number;
+}
+
+function defaultGlobalStats(): GlobalStats {
+  return {
+    sitePv: 0,
+    totalMatches: 0,
+    onlineMatches: 0,
+    soloMatches: 0,
+    agentVisits: 0,
+    updatedAt: Date.now(),
+  };
+}
+
+async function fetchGlobalStats(env: Env): Promise<GlobalStats> {
+  const stub = env.ROOMS.get(env.ROOMS.idFromName(GLOBAL_STATS_DO_KEY));
+  const res = await stub.fetch("https://stats/__stats/get", { method: "GET" });
+  return (await res.json()) as GlobalStats;
+}
+
+async function incrementGlobalStats(env: Env, delta: GlobalStatsDelta): Promise<GlobalStats> {
+  const stub = env.ROOMS.get(env.ROOMS.idFromName(GLOBAL_STATS_DO_KEY));
+  const res = await stub.fetch("https://stats/__stats/inc", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify(delta),
+  });
+  return (await res.json()) as GlobalStats;
+}
+
+function isExternalAgentRequest(request: Request): boolean {
+  const clientHeader = (request.headers.get("X-Nana-Client") ?? "").toLowerCase();
+  if (clientHeader === "web") return false;
+  const secFetchMode = (request.headers.get("Sec-Fetch-Mode") ?? "").toLowerCase();
+  const secFetchSite = (request.headers.get("Sec-Fetch-Site") ?? "").toLowerCase();
+  if (secFetchMode === "cors" && secFetchSite === "same-origin") return false;
+  return true;
+}
 
 function generateRoomCode(): string {
   const arr = new Uint8Array(6);
@@ -34,16 +83,17 @@ function randomSeed(): number {
 const CORS_HEADERS = {
   "access-control-allow-origin": "*",
   "access-control-allow-methods": "GET, POST, DELETE, OPTIONS",
-  "access-control-allow-headers": "Content-Type, Authorization",
+  "access-control-allow-headers": "Content-Type, Authorization, X-Nana-Client",
 };
 
-function jsonResponse(body: unknown, status = 200): Response {
+function jsonResponse(body: unknown, status = 200, extraHeaders?: Record<string, string>): Response {
   const text = typeof body === "string" ? body : JSON.stringify(body);
   return new Response(text, {
     status,
     headers: {
       "content-type": "application/json; charset=utf-8",
       ...CORS_HEADERS,
+      ...(extraHeaders ?? {}),
     },
   });
 }
@@ -230,6 +280,24 @@ export class NanaRoomDurableObject extends DurableObject<Env> {
   private httpActiveMap: Record<string, number> = {};
   private loaded = false;
   private waiters: StateWaiter[] = [];
+  private globalStats: GlobalStats | null = null;
+
+  private async ensureStatsLoaded(): Promise<GlobalStats> {
+    if (!this.globalStats) {
+      const stored = await this.ctx.storage.get<Partial<GlobalStats>>("globalStats");
+      const online = Number(stored?.onlineMatches ?? 0) || 0;
+      const solo = Number(stored?.soloMatches ?? 0) || 0;
+      this.globalStats = {
+        sitePv: Number(stored?.sitePv ?? 0) || 0,
+        onlineMatches: online,
+        soloMatches: solo,
+        totalMatches: online + solo,
+        agentVisits: Number(stored?.agentVisits ?? 0) || 0,
+        updatedAt: Number(stored?.updatedAt ?? Date.now()) || Date.now(),
+      };
+    }
+    return this.globalStats;
+  }
 
   private async ensureLoaded() {
     if (this.loaded) return;
@@ -398,8 +466,36 @@ export class NanaRoomDurableObject extends DurableObject<Env> {
   }
 
   async fetch(request: Request): Promise<Response> {
-    await this.ensureLoaded();
     const url = new URL(request.url);
+
+    // Internal global stats singleton endpoints (not reachable via room code regex)
+    if (url.pathname === "/__stats/get" && request.method === "GET") {
+      const stats = await this.ensureStatsLoaded();
+      return jsonResponse({ ok: true, ...stats }, 200, { "cache-control": "no-store" });
+    }
+    if (url.pathname === "/__stats/inc" && request.method === "POST") {
+      const stats = await this.ensureStatsLoaded();
+      let delta: GlobalStatsDelta = {};
+      try {
+        delta = (await request.json()) as GlobalStatsDelta;
+      } catch {
+        delta = {};
+      }
+      const clamp = (v: unknown) => {
+        const n = Math.floor(Number(v ?? 0));
+        return Number.isFinite(n) && n > 0 ? Math.min(n, 10) : 0;
+      };
+      stats.sitePv += clamp(delta.sitePv);
+      stats.onlineMatches += clamp(delta.onlineMatches);
+      stats.soloMatches += clamp(delta.soloMatches);
+      stats.totalMatches = stats.onlineMatches + stats.soloMatches;
+      stats.agentVisits += clamp(delta.agentVisits);
+      stats.updatedAt = Date.now();
+      await this.ctx.storage.put("globalStats", stats);
+      return jsonResponse({ ok: true, ...stats }, 200, { "cache-control": "no-store" });
+    }
+
+    await this.ensureLoaded();
 
     // 0. Public summary (no hidden info) for /agent/join/{CODE} page
     if (url.pathname === "/summary" && request.method === "GET") {
@@ -679,10 +775,14 @@ export class NanaRoomDurableObject extends DurableObject<Env> {
 
     // 4g. POST /start
     if (url.pathname === "/start" && request.method === "POST") {
-      return this.applyBridgeAndRespond(
+      const resp = await this.applyBridgeAndRespond(
         bridge.startMatchJson(this.stateJson, playerId, randomSeed()),
         playerId
       );
+      if (resp.status === 200) {
+        this.ctx.waitUntil(incrementGlobalStats(this.env, { onlineMatches: 1 }).catch(() => {}));
+      }
+      return resp;
     }
 
     // 4h. POST /reveal
@@ -757,17 +857,18 @@ export class NanaRoomDurableObject extends DurableObject<Env> {
     const st = this.getStateObj();
     if (!st) return;
 
-    const applyBridgeResult = async (resJson: string) => {
+    const applyBridgeResult = async (resJson: string): Promise<boolean> => {
       const res = JSON.parse(resJson);
       if (!res.ok) {
         this.sendError(ws, "REJECTED", res.error ?? "操作不合法");
-        return;
+        return false;
       }
       this.stateJson = res.stateJson;
       this.syncConnectedFlags();
       await this.persist();
       this.broadcastSnapshots();
       await this.scheduleBotAlarmIfNeeded();
+      return true;
     };
 
     switch (packet.type) {
@@ -806,7 +907,10 @@ export class NanaRoomDurableObject extends DurableObject<Env> {
       }
 
       case "START_GAME": {
-        await applyBridgeResult(bridge.startMatchJson(this.stateJson, playerId, randomSeed()));
+        const started = await applyBridgeResult(bridge.startMatchJson(this.stateJson, playerId, randomSeed()));
+        if (started) {
+          this.ctx.waitUntil(incrementGlobalStats(this.env, { onlineMatches: 1 }).catch(() => {}));
+        }
         return;
       }
 
@@ -877,7 +981,7 @@ function prefersMarkdown(request: Request): boolean {
 }
 
 export default {
-  async fetch(request: Request, env: Env): Promise<Response> {
+  async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
     const url = new URL(request.url);
     const origin = url.origin;
 
@@ -890,18 +994,50 @@ export default {
         status: "ok",
         service: "nana-edge",
         engine: "kotlin-shared-core",
+        statsEndpoint: `${origin}/api/stats`,
         agentGuide: `${origin}/agent`,
         agentSpec: `${origin}/agent/spec.json`,
       });
     }
 
+    // ==================== Global Statistics Endpoints ====================
+    if (url.pathname === "/api/stats" && request.method === "GET") {
+      const stats = await fetchGlobalStats(env).catch(() => defaultGlobalStats());
+      return jsonResponse({ ok: true, ...stats }, 200, { "cache-control": "no-store" });
+    }
+
+    if (url.pathname === "/api/stats/pv" && request.method === "POST") {
+      const stats = await incrementGlobalStats(env, { sitePv: 1 }).catch(() => defaultGlobalStats());
+      return jsonResponse({ ok: true, ...stats }, 200, { "cache-control": "no-store" });
+    }
+
+    if (url.pathname === "/api/stats/match" && request.method === "POST") {
+      let body: any = {};
+      try {
+        const raw = await request.text();
+        body = raw.trim() ? JSON.parse(raw) : {};
+      } catch {
+        body = {};
+      }
+      // Online matches are counted authoritatively inside NanaRoomDurableObject on START_GAME / /start.
+      // This endpoint records local solo AI practice matches.
+      const mode = String(body?.mode ?? "solo").toLowerCase();
+      const stats =
+        mode === "solo"
+          ? await incrementGlobalStats(env, { soloMatches: 1 }).catch(() => defaultGlobalStats())
+          : await fetchGlobalStats(env).catch(() => defaultGlobalStats());
+      return jsonResponse({ ok: true, ...stats }, 200, { "cache-control": "no-store" });
+    }
+
     // ==================== Agent Invite & Documentation Routes ====================
     if (url.pathname === "/agent/spec.json" && request.method === "GET") {
+      ctx.waitUntil(incrementGlobalStats(env, { agentVisits: 1 }).catch(() => {}));
       const roomCode = url.searchParams.get("room")?.toUpperCase() || undefined;
       return jsonResponse(buildAgentSpecJson(origin, roomCode), 200);
     }
 
     if ((url.pathname === "/agent.md" || url.pathname === "/api/agent/guide") && request.method === "GET") {
+      ctx.waitUntil(incrementGlobalStats(env, { agentVisits: 1 }).catch(() => {}));
       return new Response(buildAgentMarkdown(origin, null), {
         status: 200,
         headers: { "content-type": "text/markdown; charset=utf-8", ...CORS_HEADERS },
@@ -910,12 +1046,14 @@ export default {
 
     if ((url.pathname === "/agent" || url.pathname === "/agent/") && request.method === "GET") {
       if (prefersMarkdown(request)) {
+        ctx.waitUntil(incrementGlobalStats(env, { agentVisits: 1 }).catch(() => {}));
         return new Response(buildAgentMarkdown(origin, null), {
           status: 200,
           headers: { "content-type": "text/markdown; charset=utf-8", ...CORS_HEADERS },
         });
       }
-      return new Response(buildAgentHtml(origin, null), {
+      const stats = await incrementGlobalStats(env, { agentVisits: 1 }).catch(() => null);
+      return new Response(buildAgentHtml(origin, null, stats), {
         status: 200,
         headers: { "content-type": "text/html; charset=utf-8", ...CORS_HEADERS },
       });
@@ -926,7 +1064,10 @@ export default {
       const roomCode = agentJoinMatch[1].toUpperCase();
       const forceMd = Boolean(agentJoinMatch[2]) || prefersMarkdown(request);
       const stub = env.ROOMS.get(env.ROOMS.idFromName(roomCode));
-      const summaryRes = await stub.fetch("https://room/summary", { method: "GET" });
+      const [summaryRes, stats] = await Promise.all([
+        stub.fetch("https://room/summary", { method: "GET" }),
+        incrementGlobalStats(env, { agentVisits: 1 }).catch(() => null),
+      ]);
       const rawSummary = (await summaryRes.json()) as Partial<RoomPublicSummary>;
       const summary: RoomPublicSummary = {
         exists: Boolean(rawSummary.exists),
@@ -943,7 +1084,7 @@ export default {
           headers: { "content-type": "text/markdown; charset=utf-8", ...CORS_HEADERS },
         });
       }
-      return new Response(buildAgentHtml(origin, summary), {
+      return new Response(buildAgentHtml(origin, summary, stats), {
         status: 200,
         headers: { "content-type": "text/html; charset=utf-8", ...CORS_HEADERS },
       });
@@ -951,6 +1092,9 @@ export default {
 
     // ==================== Room REST & WebSocket Routes ====================
     if (url.pathname === "/api/rooms" && request.method === "POST") {
+      if (isExternalAgentRequest(request)) {
+        ctx.waitUntil(incrementGlobalStats(env, { agentVisits: 1 }).catch(() => {}));
+      }
       const body = (await request.json()) as Record<string, unknown>;
       const roomCode = generateRoomCode();
       const stub = env.ROOMS.get(env.ROOMS.idFromName(roomCode));
@@ -963,6 +1107,9 @@ export default {
 
     const joinMatch = url.pathname.match(/^\/api\/rooms\/([A-Za-z0-9]{4,8})\/join$/);
     if (joinMatch && request.method === "POST") {
+      if (isExternalAgentRequest(request)) {
+        ctx.waitUntil(incrementGlobalStats(env, { agentVisits: 1 }).catch(() => {}));
+      }
       const roomCode = joinMatch[1].toUpperCase();
       const raw = await request.text();
       let parsed: Record<string, unknown> = {};

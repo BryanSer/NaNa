@@ -22,6 +22,7 @@ import kotlinx.serialization.encodeToString
 import java.security.SecureRandom
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.atomic.AtomicLong
 import kotlin.time.Duration.Companion.seconds
 
 private const val CODE_CHARS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
@@ -37,6 +38,7 @@ class NanaRoomActor(
     initialState: NanaMatchState,
     hostToken: String,
     private val scope: CoroutineScope,
+    private val onMatchStarted: () -> Unit = {},
 ) {
     private val mutex = Mutex()
     private var state: NanaMatchState = initialState
@@ -123,10 +125,13 @@ class NanaRoomActor(
 
             is ClientPacket.RemoveBot -> applyOutcomeLocked(session, NanaEngine.removeBot(state, playerId, packet.botPlayerId))
 
-            ClientPacket.StartGame -> applyOutcomeLocked(
-                session,
-                NanaEngine.startMatch(state, playerId, System.currentTimeMillis()),
-            )
+            ClientPacket.StartGame -> {
+                val started = applyOutcomeLocked(
+                    session,
+                    NanaEngine.startMatch(state, playerId, System.currentTimeMillis()),
+                )
+                if (started) onMatchStarted()
+            }
 
             is ClientPacket.RevealCard -> {
                 if (packet.expectedVersion != state.version) {
@@ -162,17 +167,19 @@ class NanaRoomActor(
         }
     }
 
-    private suspend fun applyOutcomeLocked(session: WebSocketSession, outcome: EngineOutcome) {
-        when (outcome) {
+    private suspend fun applyOutcomeLocked(session: WebSocketSession, outcome: EngineOutcome): Boolean {
+        return when (outcome) {
             is EngineOutcome.Ok -> {
                 state = outcome.state
                 syncConnectivityLocked()
                 broadcastSnapshotsLocked()
                 scheduleBotIfNeededLocked()
+                true
             }
 
             is EngineOutcome.Rejected -> {
                 sendPacket(session, ServerPacket.ErrorNotice("REJECTED", outcome.reason))
+                false
             }
         }
     }
@@ -229,6 +236,24 @@ class NanaRoomActor(
 
 fun Application.nanaModule() {
     val rooms = ConcurrentHashMap<String, NanaRoomActor>()
+    val sitePvCounter = AtomicLong(0L)
+    val onlineMatchesCounter = AtomicLong(0L)
+    val soloMatchesCounter = AtomicLong(0L)
+    val agentVisitsCounter = AtomicLong(0L)
+    fun snapshotStats(): GlobalStatsResponse {
+        val online = onlineMatchesCounter.get()
+        val solo = soloMatchesCounter.get()
+        return GlobalStatsResponse(
+            ok = true,
+            sitePv = sitePvCounter.get(),
+            totalMatches = online + solo,
+            onlineMatches = online,
+            soloMatches = solo,
+            agentVisits = agentVisitsCounter.get(),
+            updatedAt = System.currentTimeMillis(),
+        )
+    }
+
     val serverScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     monitor.subscribe(ApplicationStopped) { serverScope.cancel() }
 
@@ -238,6 +263,7 @@ fun Application.nanaModule() {
     install(CORS) {
         anyHost()
         allowHeader(HttpHeaders.ContentType)
+        allowHeader("X-Nana-Client")
         allowMethod(HttpMethod.Options)
         allowMethod(HttpMethod.Get)
         allowMethod(HttpMethod.Post)
@@ -252,7 +278,27 @@ fun Application.nanaModule() {
             call.respond(mapOf("status" to "ok", "service" to "nana-ktor-jvm"))
         }
 
+        get("/api/stats") {
+            call.respond(HttpStatusCode.OK, snapshotStats())
+        }
+
+        post("/api/stats/pv") {
+            sitePvCounter.incrementAndGet()
+            call.respond(HttpStatusCode.OK, snapshotStats())
+        }
+
+        post("/api/stats/match") {
+            val req = runCatching { call.receive<RecordMatchStatRequest>() }.getOrDefault(RecordMatchStatRequest())
+            if (req.mode.equals("solo", ignoreCase = true)) {
+                soloMatchesCounter.incrementAndGet()
+            }
+            call.respond(HttpStatusCode.OK, snapshotStats())
+        }
+
         post("/api/rooms") {
+            if (!call.request.headers["X-Nana-Client"].equals("web", ignoreCase = true)) {
+                agentVisitsCounter.incrementAndGet()
+            }
             val req = call.receive<CreateRoomRequest>()
             var code = genRoomCode()
             while (rooms.containsKey(code)) code = genRoomCode()
@@ -266,7 +312,9 @@ fun Application.nanaModule() {
                 extraTurnOnTrio = req.extraTurnOnTrio,
                 seed = System.currentTimeMillis(),
             )
-            rooms[code] = NanaRoomActor(init, token, serverScope)
+            rooms[code] = NanaRoomActor(init, token, serverScope) {
+                onlineMatchesCounter.incrementAndGet()
+            }
             call.respond(
                 HttpStatusCode.Created,
                 RoomJoinResponse(code, hostId, token, "/#/join/$code"),
@@ -274,6 +322,9 @@ fun Application.nanaModule() {
         }
 
         post("/api/rooms/{code}/join") {
+            if (!call.request.headers["X-Nana-Client"].equals("web", ignoreCase = true)) {
+                agentVisitsCounter.incrementAndGet()
+            }
             val code = call.parameters["code"]?.uppercase() ?: return@post call.respond(
                 HttpStatusCode.BadRequest,
                 ErrorResponse("房间码无效"),

@@ -31,6 +31,22 @@ data class ErrorResponse(
 )
 
 @Serializable
+data class GlobalStatsResponse(
+    val ok: Boolean = true,
+    val sitePv: Long = 0,
+    val totalMatches: Long = 0,
+    val onlineMatches: Long = 0,
+    val soloMatches: Long = 0,
+    val agentVisits: Long = 0,
+    val updatedAt: Long = 0,
+)
+
+@Serializable
+data class RecordMatchStatRequest(
+    val mode: String = "solo",
+)
+
+@Serializable
 sealed interface ClientPacket {
     @Serializable
     @SerialName("PING")

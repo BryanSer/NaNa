@@ -65,5 +65,22 @@ class NanaServerIntegrationTest {
             assertNull(started.view.players.first { it.playerId == guest.playerId }.visibleHand)
             assertTrue(started.view.centerSlots.all { it.revealedCard == null })
         }
+
+        // 3. Verify global stats counters (PV, online+solo matches, agent visits)
+        val pvRes = client.post("/api/stats/pv") { header("X-Nana-Client", "web") }
+        assertEquals(HttpStatusCode.OK, pvRes.status)
+        val soloRes = client.post("/api/stats/match") {
+            header("X-Nana-Client", "web")
+            contentType(ContentType.Application.Json)
+            setBody(RecordMatchStatRequest(mode = "solo"))
+        }
+        assertEquals(HttpStatusCode.OK, soloRes.status)
+        val stats = client.get("/api/stats").body<GlobalStatsResponse>()
+        assertEquals(1L, stats.sitePv)
+        assertEquals(1L, stats.onlineMatches)
+        assertEquals(1L, stats.soloMatches)
+        assertEquals(2L, stats.totalMatches)
+        // Both create & join lacked X-Nana-Client: web, so they count as external agent visits
+        assertEquals(2L, stats.agentVisits)
     }
 }

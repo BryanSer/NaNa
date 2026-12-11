@@ -20,6 +20,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.samedream.nana.core.model.GameMode
 import app.samedream.nana.core.model.GamePhase
+import app.samedream.nana.protocol.GlobalStatsResponse
 import app.samedream.nana.ui.components.CardHighlightState
 import app.samedream.nana.ui.components.NanaFaceUpCard
 import app.samedream.nana.ui.components.tactileSelectAnimation
@@ -43,12 +44,17 @@ fun NanaApp(
         val serverBaseUrl = remember { defaultServerBaseUrl() }
         var showRules by remember { mutableStateOf(false) }
 
+        LaunchedEffect(serverBaseUrl) {
+            controller.recordSitePvAndLoadStats(serverBaseUrl)
+        }
+
         val view = uiState.view
         when {
             view == null -> HomeLobbyScreen(
                 initialJoinRoomCode = initialJoinRoomCode,
                 savedNickname = remember { controller.loadSavedNickname() },
                 savedSessionRoomCode = uiState.savedSession?.roomCode,
+                globalStats = uiState.globalStats,
                 isConnecting = uiState.isConnecting,
                 errorBanner = uiState.errorBanner,
                 onCreateOnline = { nick, mode ->
@@ -114,6 +120,7 @@ private fun HomeLobbyScreen(
     initialJoinRoomCode: String?,
     savedNickname: String,
     savedSessionRoomCode: String?,
+    globalStats: GlobalStatsResponse?,
     isConnecting: Boolean,
     errorBanner: String?,
     onCreateOnline: (String, GameMode) -> Unit,
@@ -196,6 +203,11 @@ private fun HomeLobbyScreen(
                         textAlign = TextAlign.Center,
                     )
                 }
+
+                GlobalStatsBar(
+                    stats = globalStats,
+                    isMobile = isMobile,
+                )
 
                 // Reconnect banner if previous session exists
                 if (savedSessionRoomCode != null) {
@@ -511,6 +523,102 @@ private fun NativeTributeFooter(
 
 internal const val NANA_GITHUB_URL = "https://github.com/BryanSer/NaNa"
 internal const val NANA_LICENSE_URL = "https://creativecommons.org/licenses/by-sa/4.0/deed.zh-hans"
+
+private fun formatStatCount(value: Long): String {
+    val s = value.coerceAtLeast(0L).toString()
+    if (s.length <= 3) return s
+    val out = StringBuilder()
+    for (i in s.indices) {
+        if (i > 0 && (s.length - i) % 3 == 0) out.append(',')
+        out.append(s[i])
+    }
+    return out.toString()
+}
+
+@Composable
+private fun GlobalStatsBar(
+    stats: GlobalStatsResponse?,
+    isMobile: Boolean,
+) {
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(13.dp),
+        color = NanaColors.PaperSoft,
+        border = BorderStroke(1.2.dp, NanaColors.TableMatBorder),
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = if (isMobile) 8.dp else 18.dp, vertical = if (isMobile) 8.dp else 10.dp),
+            horizontalArrangement = Arrangement.SpaceEvenly,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            StatMetricItem(
+                label = "网站访问 PV",
+                valueText = stats?.let { formatStatCount(it.sitePv) } ?: "--",
+                accent = NanaColors.Terracotta,
+                isMobile = isMobile,
+                modifier = Modifier.weight(1f),
+            )
+            Box(
+                modifier = Modifier
+                    .width(1.dp)
+                    .height(if (isMobile) 24.dp else 28.dp)
+                    .background(NanaColors.TableMatBorder),
+            )
+            StatMetricItem(
+                label = "累计对局",
+                valueText = stats?.let { formatStatCount(it.totalMatches) } ?: "--",
+                accent = NanaColors.CobaltBlue,
+                isMobile = isMobile,
+                modifier = Modifier.weight(1f),
+            )
+            Box(
+                modifier = Modifier
+                    .width(1.dp)
+                    .height(if (isMobile) 24.dp else 28.dp)
+                    .background(NanaColors.TableMatBorder),
+            )
+            StatMetricItem(
+                label = "Agent 访问",
+                valueText = stats?.let { formatStatCount(it.agentVisits) } ?: "--",
+                accent = NanaColors.SageGreen,
+                isMobile = isMobile,
+                modifier = Modifier.weight(1f),
+            )
+        }
+    }
+}
+
+@Composable
+private fun StatMetricItem(
+    label: String,
+    valueText: String,
+    accent: androidx.compose.ui.graphics.Color,
+    isMobile: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    Column(
+        modifier = modifier,
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(2.dp),
+    ) {
+        Text(
+            text = valueText,
+            fontSize = if (isMobile) 16.sp else 19.sp,
+            fontWeight = FontWeight.Black,
+            color = accent,
+            maxLines = 1,
+        )
+        Text(
+            text = label,
+            fontSize = if (isMobile) 10.5.sp else 11.5.sp,
+            fontWeight = FontWeight.SemiBold,
+            color = NanaColors.InkMuted,
+            maxLines = 1,
+        )
+    }
+}
 
 @Composable
 internal fun OpenSourceFooter(

@@ -1,3 +1,12 @@
+export interface GlobalStatsSummary {
+  sitePv: number;
+  totalMatches: number;
+  onlineMatches: number;
+  soloMatches: number;
+  agentVisits: number;
+  updatedAt?: number;
+}
+
 export interface RoomPublicSummary {
   exists: boolean;
   roomCode: string;
@@ -241,6 +250,7 @@ export function buildAgentSpecJson(origin: string, roomCode?: string) {
       ],
     },
     endpoints: [
+      { method: "GET", path: "/api/stats", auth: false, description: "Global counters: sitePv, totalMatches, onlineMatches, soloMatches, agentVisits" },
       { method: "POST", path: "/api/rooms", auth: false, body: { nickname: "string", mode: "GameMode?", extraTurnOnTrio: "boolean?" } },
       { method: "POST", path: "/api/rooms/{code}/join", auth: false, body: { nickname: "string", takeoverOfflineSeat: "boolean?" } },
       { method: "GET", path: "/api/rooms/{code}/state", auth: true, query: { token: "string?" } },
@@ -267,11 +277,23 @@ function escapeHtml(s: string): string {
     .replace(/"/g, "&quot;");
 }
 
-export function buildAgentHtml(origin: string, room?: RoomPublicSummary | null): string {
+export function buildAgentHtml(
+  origin: string,
+  room?: RoomPublicSummary | null,
+  stats?: GlobalStatsSummary | null
+): string {
   const base = origin.replace(/\/$/, "");
   const code = room?.roomCode;
   const markdown = buildAgentMarkdown(base, room);
   const title = code ? `Nana Agent 邀请 · 房间 ${code}` : "Nana · AI Agent 联机接口与玩法指南";
+
+  const statsStrip = stats
+    ? `<div class="stats-bar">
+        <span>🌐 网站访问 PV：<strong>${stats.sitePv.toLocaleString("en-US")}</strong></span>
+        <span>🃏 累计对局：<strong>${stats.totalMatches.toLocaleString("en-US")}</strong></span>
+        <span>🤖 Agent 访问：<strong>${stats.agentVisits.toLocaleString("en-US")}</strong></span>
+      </div>`
+    : "";
 
   const roomBanner = code
     ? room?.exists
@@ -423,11 +445,28 @@ export function buildAgentHtml(origin: string, room?: RoomPublicSummary | null):
       font-weight: 700;
       font-size: 12.5px;
     }
+    .stats-bar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 10px 22px;
+      padding: 10px 16px;
+      border-radius: 12px;
+      background: var(--card);
+      border: 1.5px solid var(--border);
+      font-size: 13px;
+      color: var(--muted);
+    }
+    .stats-bar strong {
+      color: var(--ink);
+      font-weight: 800;
+    }
   </style>
 </head>
 <body>
   <div class="wrap">
     ${roomBanner}
+    ${statsStrip}
     <div class="doc-card">
       <div class="doc-header">
         <strong>完整玩法规则 &amp; AI Agent HTTP/WS 接口规范（可直接投喂任意 Agent）</strong>
