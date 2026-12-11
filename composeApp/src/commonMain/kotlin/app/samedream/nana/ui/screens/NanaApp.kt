@@ -1,0 +1,551 @@
+package app.samedream.nana.ui.screens
+
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import app.samedream.nana.core.model.GameMode
+import app.samedream.nana.core.model.GamePhase
+import app.samedream.nana.ui.components.CardHighlightState
+import app.samedream.nana.ui.components.NanaFaceUpCard
+import app.samedream.nana.ui.components.tactileSelectAnimation
+import app.samedream.nana.ui.platform.buildAgentGuideUrl
+import app.samedream.nana.ui.platform.defaultServerBaseUrl
+import app.samedream.nana.ui.platform.openExternalUrl
+import app.samedream.nana.ui.session.NanaSessionController
+import app.samedream.nana.ui.theme.NanaButtonStyles
+import app.samedream.nana.ui.theme.NanaColors
+import app.samedream.nana.ui.theme.NanaTheme
+
+@Composable
+fun NanaApp(
+    initialJoinRoomCode: String? = null,
+) {
+    NanaTheme {
+        val scope = rememberCoroutineScope()
+        val controller = remember { NanaSessionController(scope) }
+        val uiState by controller.state.collectAsState()
+        val serverBaseUrl = remember { defaultServerBaseUrl() }
+        var showRules by remember { mutableStateOf(false) }
+
+        val view = uiState.view
+        when {
+            view == null -> HomeLobbyScreen(
+                initialJoinRoomCode = initialJoinRoomCode,
+                savedNickname = remember { controller.loadSavedNickname() },
+                savedSessionRoomCode = uiState.savedSession?.roomCode,
+                isConnecting = uiState.isConnecting,
+                errorBanner = uiState.errorBanner,
+                onCreateOnline = { nick, mode ->
+                    controller.createOnlineRoom(serverBaseUrl, nick, mode)
+                },
+                onJoinOnline = { code, nick, takeover ->
+                    controller.joinOnlineRoom(serverBaseUrl, code, nick, takeover)
+                },
+                onReconnectSaved = {
+                    controller.reconnectSavedSession(serverBaseUrl)
+                },
+                onDismissSaved = {
+                    controller.clearSavedSession()
+                },
+                onStartSolo = { nick, playerCount, mode ->
+                    controller.startSoloPractice(nick, playerCount, mode)
+                },
+                onShowRules = { showRules = true },
+            )
+
+            view.phase == GamePhase.LOBBY -> WaitingRoomScreen(
+                view = view,
+                myPlayerId = uiState.myPlayerId,
+                errorBanner = uiState.errorBanner,
+                infoBanner = uiState.infoBanner,
+                onToggleReady = controller::setReady,
+                onUpdateSettings = controller::updateSettings,
+                onAddBot = controller::addBot,
+                onRemoveBot = controller::removeBot,
+                onStartGame = controller::startGame,
+                onLeave = controller::leaveRoom,
+                onCopiedInvite = controller::showInfo,
+                onShowRules = { showRules = true },
+            )
+
+            else -> GamePlayScreen(
+                view = view,
+                myPlayerId = uiState.myPlayerId,
+                isSoloMode = uiState.isSoloMode,
+                errorBanner = uiState.errorBanner,
+                infoBanner = uiState.infoBanner,
+                emotes = uiState.emotes,
+                onReveal = controller::revealCard,
+                onConfirmResolution = controller::confirmResolution,
+                onSendEmote = controller::sendEmote,
+                onPlayAgain = controller::startGame,
+                onReturnToLobby = controller::returnToLobby,
+                onLeave = controller::leaveRoom,
+                onShowRules = { showRules = true },
+                onCopiedInvite = controller::showInfo,
+            )
+        }
+
+        if (showRules) {
+            RulesDialog(onDismiss = { showRules = false })
+        }
+    }
+}
+
+@Composable
+private fun HomeLobbyScreen(
+    initialJoinRoomCode: String?,
+    savedNickname: String,
+    savedSessionRoomCode: String?,
+    isConnecting: Boolean,
+    errorBanner: String?,
+    onCreateOnline: (String, GameMode) -> Unit,
+    onJoinOnline: (String, String, Boolean) -> Unit,
+    onReconnectSaved: () -> Unit,
+    onDismissSaved: () -> Unit,
+    onStartSolo: (String, Int, GameMode) -> Unit,
+    onShowRules: () -> Unit,
+) {
+    var nickname by remember { mutableStateOf(savedNickname) }
+    var joinCode by remember { mutableStateOf(initialJoinRoomCode.orEmpty()) }
+    var onlineMode by remember { mutableStateOf(GameMode.CLASSIC_NANA) }
+    var soloMode by remember { mutableStateOf(GameMode.CLASSIC_NANA) }
+    var soloPlayers by remember { mutableStateOf(3) }
+    var takeoverOffline by remember { mutableStateOf(false) }
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(NanaColors.WashiBg)
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 20.dp, vertical = 24.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Column(
+            modifier = Modifier.widthIn(max = 880.dp).fillMaxWidth(),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(18.dp),
+        ) {
+            // Hero fan of 2 - 7 - 5 cards
+            Box(
+                modifier = Modifier.height(126.dp).fillMaxWidth(),
+                contentAlignment = Alignment.Center,
+            ) {
+                NanaFaceUpCard(
+                    value = 2,
+                    width = 74.dp,
+                    height = 104.dp,
+                    modifier = Modifier.offset(x = (-62).dp, y = 8.dp).rotate(-11f),
+                )
+                NanaFaceUpCard(
+                    value = 5,
+                    width = 74.dp,
+                    height = 104.dp,
+                    modifier = Modifier.offset(x = 62.dp, y = 8.dp).rotate(11f),
+                )
+                NanaFaceUpCard(
+                    value = 7,
+                    width = 82.dp,
+                    height = 114.dp,
+                    highlight = CardHighlightState.TRIO_SUCCESS,
+                    modifier = Modifier.offset(y = (-4).dp),
+                )
+            }
+
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Text(
+                    text = "Nana · 七巧记忆",
+                    fontSize = 30.sp,
+                    fontWeight = FontWeight.Black,
+                    color = NanaColors.InkDark,
+                    letterSpacing = 1.sp,
+                )
+                Text(
+                    text = "经典推理记忆桌游 Web 联机版 · 支持 2–6 人在线对战与 AI 演练",
+                    fontSize = 13.5.sp,
+                    color = NanaColors.InkMuted,
+                    textAlign = TextAlign.Center,
+                )
+            }
+
+            // Reconnect banner if previous session exists
+            if (savedSessionRoomCode != null) {
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(14.dp),
+                    color = NanaColors.GoldSevenBg,
+                    border = BorderStroke(1.8.dp, NanaColors.GoldSeven),
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            text = "检测到上次联机房间 $savedSessionRoomCode，可一键断点重连",
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = NanaColors.InkDark,
+                            modifier = Modifier.weight(1f),
+                        )
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Button(
+                                onClick = onReconnectSaved,
+                                enabled = !isConnecting,
+                                colors = NanaButtonStyles.primary(NanaColors.GoldSeven),
+                                shape = RoundedCornerShape(9.dp),
+                            ) {
+                                Text("重连房间", fontWeight = FontWeight.Bold, fontSize = 12.5.sp)
+                            }
+                            TextButton(onClick = onDismissSaved) {
+                                Text("忽略", color = NanaColors.InkMuted, fontSize = 12.sp)
+                            }
+                        }
+                    }
+                }
+            }
+
+            if (errorBanner != null) {
+                BannerStrip(errorBanner, isError = true)
+            }
+
+            // Nickname bar + Rules button
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(14.dp),
+                color = NanaColors.PaperSurface,
+                border = BorderStroke(1.5.dp, NanaColors.BorderWarm),
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(14.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    OutlinedTextField(
+                        value = nickname,
+                        onValueChange = { if (it.length <= 14) nickname = it },
+                        label = { Text("你的昵称（免注册即玩）", fontSize = 12.sp) },
+                        placeholder = { Text("输入昵称，如：阿七") },
+                        singleLine = true,
+                        modifier = Modifier.weight(1f),
+                        shape = RoundedCornerShape(10.dp),
+                    )
+                    OutlinedButton(
+                        onClick = onShowRules,
+                        modifier = Modifier.height(52.dp),
+                        colors = NanaButtonStyles.secondary(),
+                        border = NanaButtonStyles.secondaryBorder(),
+                        shape = RoundedCornerShape(10.dp),
+                    ) {
+                        Text("📖 玩法说明", fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                    }
+                    OutlinedButton(
+                        onClick = { openExternalUrl(buildAgentGuideUrl()) },
+                        modifier = Modifier.height(52.dp),
+                        colors = NanaButtonStyles.secondary(),
+                        border = NanaButtonStyles.secondaryBorder(),
+                        shape = RoundedCornerShape(10.dp),
+                    ) {
+                        Text("🤖 Agent 接口", fontWeight = FontWeight.Bold, fontSize = 13.sp, color = NanaColors.SageGreen)
+                    }
+                }
+            }
+
+            // Highlighted Join Card when opened via invite link
+            if (!initialJoinRoomCode.isNullOrBlank()) {
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(16.dp),
+                    color = NanaColors.SageBg,
+                    border = BorderStroke(2.dp, NanaColors.SageGreen),
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(16.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = "收到好友房间邀请：${initialJoinRoomCode.uppercase()}",
+                                fontSize = 16.sp,
+                                fontWeight = FontWeight.ExtraBold,
+                                color = NanaColors.SageGreen,
+                            )
+                            Text("输入昵称后点击右侧按钮直接落座！", fontSize = 12.5.sp, color = NanaColors.InkMuted)
+                        }
+                        Button(
+                            onClick = { onJoinOnline(joinCode, nickname, takeoverOffline) },
+                            enabled = !isConnecting,
+                            colors = NanaButtonStyles.primary(NanaColors.SageGreen),
+                            shape = RoundedCornerShape(10.dp),
+                        ) {
+                            Text(if (isConnecting) "加入中..." else "立即加入房间", fontWeight = FontWeight.ExtraBold)
+                        }
+                    }
+                }
+            }
+
+            // Two main panels: Online Multiplayer + Solo AI Practice
+            BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+                val wide = maxWidth >= 680.dp
+                if (wide) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(16.dp),
+                    ) {
+                        OnlineMultiplayerCard(
+                            modifier = Modifier.weight(1f),
+                            joinCode = joinCode,
+                            onJoinCodeChange = { joinCode = it.uppercase().take(8) },
+                            selectedMode = onlineMode,
+                            onSelectMode = { onlineMode = it },
+                            takeoverOffline = takeoverOffline,
+                            onTakeoverChange = { takeoverOffline = it },
+                            isConnecting = isConnecting,
+                            onCreate = { onCreateOnline(nickname, onlineMode) },
+                            onJoin = { onJoinOnline(joinCode, nickname, takeoverOffline) },
+                        )
+                        SoloAiPracticeCard(
+                            modifier = Modifier.weight(1f),
+                            selectedPlayers = soloPlayers,
+                            onSelectPlayers = { soloPlayers = it },
+                            selectedMode = soloMode,
+                            onSelectMode = { soloMode = it },
+                            onStartSolo = { onStartSolo(nickname, soloPlayers, soloMode) },
+                        )
+                    }
+                } else {
+                    Column(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalArrangement = Arrangement.spacedBy(16.dp),
+                    ) {
+                        OnlineMultiplayerCard(
+                            modifier = Modifier.fillMaxWidth(),
+                            joinCode = joinCode,
+                            onJoinCodeChange = { joinCode = it.uppercase().take(8) },
+                            selectedMode = onlineMode,
+                            onSelectMode = { onlineMode = it },
+                            takeoverOffline = takeoverOffline,
+                            onTakeoverChange = { takeoverOffline = it },
+                            isConnecting = isConnecting,
+                            onCreate = { onCreateOnline(nickname, onlineMode) },
+                            onJoin = { onJoinOnline(joinCode, nickname, takeoverOffline) },
+                        )
+                        SoloAiPracticeCard(
+                            modifier = Modifier.fillMaxWidth(),
+                            selectedPlayers = soloPlayers,
+                            onSelectPlayers = { soloPlayers = it },
+                            selectedMode = soloMode,
+                            onSelectMode = { soloMode = it },
+                            onStartSolo = { onStartSolo(nickname, soloPlayers, soloMode) },
+                        )
+                    }
+                }
+            }
+
+            Text(
+                text = "致敬实体桌游《Nana / Trio》（设计师：宮野華也 Kaya Miyano）· 基于 Kotlin Multiplatform + Compose WebAssembly 构建",
+                fontSize = 11.5.sp,
+                color = NanaColors.InkLight,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.padding(top = 6.dp),
+            )
+        }
+    }
+}
+
+@Composable
+private fun OnlineMultiplayerCard(
+    modifier: Modifier,
+    joinCode: String,
+    onJoinCodeChange: (String) -> Unit,
+    selectedMode: GameMode,
+    onSelectMode: (GameMode) -> Unit,
+    takeoverOffline: Boolean,
+    onTakeoverChange: (Boolean) -> Unit,
+    isConnecting: Boolean,
+    onCreate: () -> Unit,
+    onJoin: () -> Unit,
+) {
+    Surface(
+        modifier = modifier,
+        shape = RoundedCornerShape(18.dp),
+        color = NanaColors.PaperSurface,
+        border = BorderStroke(1.8.dp, NanaColors.BorderWarm),
+        shadowElevation = 2.dp,
+    ) {
+        Column(
+            modifier = Modifier.padding(18.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Text("🌐 在线好友联机（2–6 人）", fontSize = 17.sp, fontWeight = FontWeight.Black, color = NanaColors.InkDark)
+            Text("一键建房生成邀请链接，支持中途断线重连与 AI 补位", fontSize = 12.sp, color = NanaColors.InkMuted)
+
+            ModeChipSelector(selected = selectedMode, onSelect = onSelectMode)
+
+            Button(
+                onClick = onCreate,
+                enabled = !isConnecting,
+                modifier = Modifier.fillMaxWidth().height(44.dp),
+                colors = NanaButtonStyles.primary(NanaColors.Terracotta),
+                shape = RoundedCornerShape(10.dp),
+            ) {
+                Text(if (isConnecting) "正在连接..." else "创建联机房间", fontWeight = FontWeight.ExtraBold, fontSize = 14.5.sp)
+            }
+
+            HorizontalDivider(color = NanaColors.TableMatBorder)
+
+            Text("已有房间码？直接加入：", fontSize = 12.5.sp, fontWeight = FontWeight.Bold, color = NanaColors.InkDark)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                OutlinedTextField(
+                    value = joinCode,
+                    onValueChange = onJoinCodeChange,
+                    placeholder = { Text("输入6位房间码", fontSize = 13.sp) },
+                    singleLine = true,
+                    modifier = Modifier.weight(1f),
+                    shape = RoundedCornerShape(10.dp),
+                )
+                Button(
+                    onClick = onJoin,
+                    enabled = !isConnecting && joinCode.trim().length >= 4,
+                    modifier = Modifier.height(52.dp),
+                    colors = NanaButtonStyles.primary(NanaColors.CobaltBlue),
+                    shape = RoundedCornerShape(10.dp),
+                ) {
+                    Text("加入", fontWeight = FontWeight.Bold)
+                }
+            }
+
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.clickable { onTakeoverChange(!takeoverOffline) },
+            ) {
+                Checkbox(checked = takeoverOffline, onCheckedChange = onTakeoverChange)
+                Text("允许中途接管离线席位", fontSize = 12.sp, color = NanaColors.InkMuted)
+            }
+        }
+    }
+}
+
+@Composable
+private fun SoloAiPracticeCard(
+    modifier: Modifier,
+    selectedPlayers: Int,
+    onSelectPlayers: (Int) -> Unit,
+    selectedMode: GameMode,
+    onSelectMode: (GameMode) -> Unit,
+    onStartSolo: () -> Unit,
+) {
+    Surface(
+        modifier = modifier,
+        shape = RoundedCornerShape(18.dp),
+        color = NanaColors.PaperSurface,
+        border = BorderStroke(1.8.dp, NanaColors.BorderWarm),
+        shadowElevation = 2.dp,
+    ) {
+        Column(
+            modifier = Modifier.padding(18.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Text("🤖 单人 AI 演练", fontSize = 17.sp, fontWeight = FontWeight.Black, color = NanaColors.InkDark)
+            Text("无需等待好友，立即与具备记忆推理能力的 AI 牌友来一局！", fontSize = 12.sp, color = NanaColors.InkMuted)
+
+            Text("选择局数人数：", fontSize = 12.5.sp, fontWeight = FontWeight.Bold, color = NanaColors.InkDark)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                listOf(2, 3, 4, 5).forEach { cnt ->
+                    val sel = selectedPlayers == cnt
+                    val chipBg by animateColorAsState(if (sel) NanaColors.SageGreen else NanaColors.PaperSoft, tween(180))
+                    val chipBorder by animateColorAsState(if (sel) NanaColors.SageGreen else NanaColors.BorderWarm, tween(180))
+                    Surface(
+                        modifier = Modifier.weight(1f).tactileSelectAnimation().clickable { onSelectPlayers(cnt) },
+                        shape = RoundedCornerShape(9.dp),
+                        color = chipBg,
+                        border = BorderStroke(1.2.dp, chipBorder),
+                    ) {
+                        Text(
+                            text = "${cnt}人局",
+                            modifier = Modifier.padding(vertical = 8.dp),
+                            textAlign = TextAlign.Center,
+                            fontSize = 12.5.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = if (sel) androidx.compose.ui.graphics.Color.White else NanaColors.InkDark,
+                        )
+                    }
+                }
+            }
+
+            ModeChipSelector(selected = selectedMode, onSelect = onSelectMode)
+
+            Spacer(Modifier.height(4.dp))
+            Button(
+                onClick = onStartSolo,
+                modifier = Modifier.fillMaxWidth().height(44.dp),
+                colors = NanaButtonStyles.primary(NanaColors.SageGreen),
+                shape = RoundedCornerShape(10.dp),
+            ) {
+                Text("立即开练（${selectedPlayers}人 · ${selectedMode.shortTitleZh}）", fontWeight = FontWeight.ExtraBold, fontSize = 14.sp)
+            }
+        }
+    }
+}
+
+@Composable
+private fun ModeChipSelector(
+    selected: GameMode,
+    onSelect: (GameMode) -> Unit,
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Text("选择胜利模式：", fontSize = 12.5.sp, fontWeight = FontWeight.Bold, color = NanaColors.InkDark)
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            GameMode.entries.forEach { mode ->
+                val sel = selected == mode
+                val chipBg by animateColorAsState(if (sel) NanaColors.GoldSevenBg else NanaColors.PaperSoft, tween(180))
+                val chipBorder by animateColorAsState(if (sel) NanaColors.GoldSeven else NanaColors.BorderWarm, tween(180))
+                Surface(
+                    modifier = Modifier.weight(1f).tactileSelectAnimation().clickable { onSelect(mode) },
+                    shape = RoundedCornerShape(9.dp),
+                    color = chipBg,
+                    border = BorderStroke(
+                        width = if (sel) 1.8.dp else 1.dp,
+                        color = chipBorder,
+                    ),
+                ) {
+                    Text(
+                        text = mode.shortTitleZh,
+                        modifier = Modifier.padding(vertical = 7.dp, horizontal = 4.dp),
+                        textAlign = TextAlign.Center,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = if (sel) NanaColors.GoldSeven else NanaColors.InkDark,
+                    )
+                }
+            }
+        }
+        Text(selected.descriptionZh, fontSize = 11.5.sp, color = NanaColors.InkMuted)
+    }
+}
