@@ -23,6 +23,7 @@ import app.samedream.nana.core.model.GamePhase
 import app.samedream.nana.ui.components.CardHighlightState
 import app.samedream.nana.ui.components.NanaFaceUpCard
 import app.samedream.nana.ui.components.tactileSelectAnimation
+import app.samedream.nana.ui.platform.WebHtmlBlock
 import app.samedream.nana.ui.platform.buildAgentGuideUrl
 import app.samedream.nana.ui.platform.defaultServerBaseUrl
 import app.samedream.nana.ui.platform.openExternalUrl
@@ -66,6 +67,7 @@ fun NanaApp(
                     controller.startSoloPractice(nick, playerCount, mode)
                 },
                 onShowRules = { showRules = true },
+                isOverlayOpen = showRules,
             )
 
             view.phase == GamePhase.LOBBY -> WaitingRoomScreen(
@@ -120,6 +122,7 @@ private fun HomeLobbyScreen(
     onDismissSaved: () -> Unit,
     onStartSolo: (String, Int, GameMode) -> Unit,
     onShowRules: () -> Unit,
+    isOverlayOpen: Boolean = false,
 ) {
     var nickname by remember { mutableStateOf(savedNickname) }
     var joinCode by remember { mutableStateOf(initialJoinRoomCode.orEmpty()) }
@@ -468,10 +471,42 @@ private fun HomeLobbyScreen(
                     }
                 }
 
-                OpenSourceFooter(modifier = Modifier.padding(top = 6.dp, bottom = 12.dp))
+                if (!isOverlayOpen) {
+                    NativeTributeFooter(
+                        isMobile = isMobile,
+                        modifier = Modifier.padding(top = 6.dp, bottom = 12.dp),
+                    )
+                } else {
+                    Spacer(Modifier.height(if (isMobile) 72.dp else 56.dp))
+                }
             }
         }
     }
+}
+
+@Composable
+private fun NativeTributeFooter(
+    isMobile: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    val html = remember {
+        """
+        <div style="text-align:center;font-size:12px;line-height:1.65;color:#7A6656;padding:2px 4px;">
+          <div>致敬实体桌游《Nana / Trio》（设计师：<strong style="color:#2F241D;">宮野華也</strong> Kaya Miyano）· 基于 Kotlin Multiplatform + Compose WebAssembly 构建</div>
+          <div style="margin-top:3px;">
+            <a href="$NANA_GITHUB_URL" target="_blank" rel="noopener noreferrer" style="color:#2F64A6;font-weight:700;text-decoration:none;">GitHub: BryanSer/NaNa</a>
+            <span style="margin:0 8px;color:#978475;">·</span>
+            <a href="$NANA_LICENSE_URL" target="_blank" rel="noopener noreferrer" style="color:#6B594B;font-weight:700;text-decoration:none;">开源协议：CC BY-SA 4.0</a>
+          </div>
+        </div>
+        """.trimIndent()
+    }
+    WebHtmlBlock(
+        html = html,
+        modifier = modifier
+            .fillMaxWidth()
+            .height(if (isMobile) 76.dp else 54.dp),
+    )
 }
 
 internal const val NANA_GITHUB_URL = "https://github.com/BryanSer/NaNa"

@@ -1,6 +1,12 @@
 package app.samedream.nana.ui.platform
 
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.ExperimentalComposeUiApi
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.viewinterop.WebElementView
+import kotlinx.browser.document
 import kotlinx.browser.window
+import org.w3c.dom.HTMLDivElement
 
 actual fun defaultServerBaseUrl(): String {
     val origin = window.location.origin
@@ -67,4 +73,31 @@ actual fun removeLocalStorage(key: String) {
 
 actual fun setUrlHash(hash: String) {
     runCatching { jsSetHash(hash) }
+}
+
+@OptIn(ExperimentalComposeUiApi::class)
+@Composable
+actual fun WebHtmlBlock(
+    html: String,
+    modifier: Modifier,
+) {
+    WebElementView(
+        modifier = modifier,
+        factory = {
+            (document.createElement("div") as HTMLDivElement).apply {
+                style.width = "100%"
+                style.height = "100%"
+                style.boxSizing = "border-box"
+                style.margin = "0"
+                style.fontFamily = "-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif"
+                style.color = "#2F241D"
+                innerHTML = html
+            }
+        },
+        update = { div ->
+            if (div.innerHTML != html) {
+                div.innerHTML = html
+            }
+        },
+    )
 }
