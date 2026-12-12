@@ -51,6 +51,8 @@ def collect_project_chars(root: Path) -> set[str]:
     patterns = [
         str(root / "composeApp/src/commonMain/kotlin/**/*.kt"),
         str(root / "shared-core/src/commonMain/kotlin/**/*.kt"),
+        str(root / "shared-protocol/src/commonMain/kotlin/**/*.kt"),
+        str(root / "deploy/cloudflare-web/src/worker.ts"),
     ]
     for pat in patterns:
         for path in glob.glob(pat, recursive=True):
